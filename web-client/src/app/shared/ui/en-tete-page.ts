@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LigneTechnique } from './ligne-technique';
 
 export interface ElementFil {
   libelle: string;
@@ -10,12 +11,12 @@ export interface ElementFil {
 /**
  * En-tête commun d'un écran : bandeau léger sous la barre du haut (surface blanche, filet en bas), sur toute la
  * largeur, contenu limité à 1280 px. Fil d'Ariane, titre (28 px), description facultative, actions à droite
- * (contenu projeté [actions]). Le reste du contenu projeté s'affiche sous le titre (ex. : champs du dossier patient).
+ * (contenu projeté [actions]), ligne technique (protocoles + appel). Le reste du contenu projeté s'affiche sous le titre (ex. : champs du dossier patient).
  * À placer AVANT le conteneur .sc-page de l'écran.
  */
 @Component({
   selector: 'app-en-tete-page',
-  imports: [RouterLink],
+  imports: [RouterLink, LigneTechnique],
   template: `
     <header class="en-tete">
       @if (fil().length > 0) {
@@ -37,6 +38,7 @@ export interface ElementFil {
         <div class="titres">
           <h1>{{ titre() }}</h1>
           @if (sousTitre()) { <p class="sous-titre sc-coupure">{{ sousTitre() }}</p> }
+          @if (appel()) { <app-ligne-technique [protocoles]="protocoles()" [appel]="appel()!" /> }
         </div>
         <div class="actions"><ng-content select="[actions]" /></div>
       </div>
@@ -101,4 +103,7 @@ export class EnTetePage {
   readonly fil = input<ElementFil[]>([]);
   readonly titre = input.required<string>();
   readonly sousTitre = input<string>();
+  /** Ligne technique : protocoles (REST, GraphQL, SOAP, SSE…) et appel réel, sous le titre. */
+  readonly protocoles = input<string[]>([]);
+  readonly appel = input<string>();
 }

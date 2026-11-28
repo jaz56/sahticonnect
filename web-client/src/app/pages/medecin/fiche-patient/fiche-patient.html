@@ -1,36 +1,51 @@
-<div class="sc-page">
-  <!-- ===================== En-tête façon dossier : identité, prise en charge, risque, couverture ===================== -->
-  @let p = fiche();
-  <app-en-tete-page [fil]="fil()" [titre]="p ? p.prenom + ' ' + p.nom : id()">
-    @if (p) {
-      <dl class="dossier sc-champs">
-        <div><dt>Identifiant</dt><dd><app-valeur-mono [valeur]="p.id" /></dd></div>
-        <div><dt>Âge</dt><dd><app-valeur-mono [valeur]="p.age" unite="ans" /></dd></div>
-        <div><dt>Né(e) le</dt><dd><app-valeur-mono [valeur]="p.dateNaissance | date: 'dd/MM/yyyy'" /></dd></div>
-        <div><dt>Service</dt><dd>{{ p.service }}</dd></div>
-        <div><dt>Pathologie</dt><dd>{{ p.pathologie }}</dd></div>
-        <div><dt>Médecin référent</dt><dd>{{ p.medecinReferent }}</dd></div>
-        <div><dt>Niveau de risque</dt><dd><app-badge-niveau [valeur]="p.niveauRisque" /></dd></div>
-        <div>
-          <dt>Couverture CNAM</dt>
-          <dd data-testid="couverture">
-            @if (indisponible('patient.couvert'); as champ) {
-              <app-service-indisponible [champ]="champ" />
-            } @else if (p.couvert) {
-              Couvert à <app-valeur-mono [valeur]="p.tauxRemboursement" unite="%" />
-            } @else {
-              <app-badge-niveau valeur="A_REGULARISER" libelle="Non couvert (à régulariser)" />
-            }
-          </dd>
-        </div>
-      </dl>
-    }
-  </app-en-tete-page>
+@let p = fiche();
+<!-- ===================== En-tête façon dossier : identité, prise en charge, risque, couverture ===================== -->
+<app-en-tete-page [fil]="fil()" [titre]="p ? p.prenom + ' ' + p.nom : id()" [protocoles]="['GraphQL']"
+                  [appel]="'query FichePatient(id: &quot;' + id() + '&quot;) : constantes via gRPC, couverture via SOAP, alertes, interventions, traitements'">
+  @if (p) {
+    <dl class="dossier sc-champs">
+      <div><dt>Identifiant</dt><dd><app-valeur-mono [valeur]="p.id" /></dd></div>
+      <div><dt>Âge</dt><dd><app-valeur-mono [valeur]="p.age" unite="ans" /></dd></div>
+      <div><dt>Né(e) le</dt><dd><app-valeur-mono [valeur]="p.dateNaissance | date: 'dd/MM/yyyy'" /></dd></div>
+      <div><dt>Service</dt><dd>{{ p.service }}</dd></div>
+      <div><dt>Pathologie</dt><dd>{{ p.pathologie }}</dd></div>
+      <div><dt>Médecin référent</dt><dd>{{ p.medecinReferent }}</dd></div>
+      <div><dt>Niveau de risque</dt><dd><app-badge-niveau [valeur]="p.niveauRisque" /></dd></div>
+      <div>
+        <dt>Couverture CNAM</dt>
+        <dd data-testid="couverture">
+          @if (indisponible('patient.couvert'); as champ) {
+            <app-service-indisponible [champ]="champ" />
+          } @else if (p.couvert) {
+            Couvert à <app-valeur-mono [valeur]="p.tauxRemboursement" unite="%" />
+          } @else {
+            <app-badge-niveau valeur="A_REGULARISER" libelle="Non couvert (à régulariser)" />
+          }
+        </dd>
+      </div>
+    </dl>
+  }
+</app-en-tete-page>
 
+<!-- ===================== Sous-navigation par ancres, fixe sous la barre du haut ===================== -->
+@if (p) {
+  <nav class="sous-navigation" aria-label="Sections de la fiche">
+    <ul>
+      @for (s of sections; track s.id) {
+        <li>
+          <a [href]="'#' + s.id" [attr.aria-current]="sectionActive() === s.id ? 'true' : null"
+             (click)="$event.preventDefault(); allerA(s.id)">{{ s.libelle }}</a>
+        </li>
+      }
+    </ul>
+  </nav>
+}
+
+<div class="sc-page">
   @if (chargement()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Chargement de la fiche" /> }
   @if (introuvable()) {
     <app-etat-vide [message]="'Aucun patient suivi ne porte l\'identifiant ' + id() + '.'">
-      <a mat-stroked-button routerLink="/medecin/tableau-de-bord">Retour au tableau de bord</a>
+      <div class="sc-actions"><a mat-stroked-button routerLink="/medecin/tableau-de-bord">Retour au tableau de bord</a></div>
     </app-etat-vide>
   }
   @for (e of erreurs(); track e) {
@@ -38,12 +53,10 @@
   }
 
   @if (p) {
-    <!-- ===================== Constantes : moniteurs + courbe détaillée (gRPC telemetrie via le dashboard) ===================== -->
-    <app-bloc-section titre="Constantes vitales"
-                      sousTitre="Dernières mesures du capteur, actualisées toutes les 5 s. Source : gRPC DernieresMesures (telemetrie), via le dashboard GraphQL.">
-      <span actions class="sc-t-12 sc-secondaire">
-        Dernière mesure <app-valeur-mono [valeur]="derniereMesure()" />
-      </span>
+    <!-- ===================== Constantes : moniteurs + courbe détaillée ===================== -->
+    <app-bloc-section id="constantes" class="ancre" titre="Constantes vitales" [accent]="true"
+                      sousTitre="Dernières mesures du capteur, actualisées toutes les 5 s (gRPC DernieresMesures, via le dashboard)">
+      <span actions class="sc-t-12 sc-secondaire">Dernière mesure <app-valeur-mono [valeur]="derniereMesure()" /></span>
       @if (indisponible('patient.constantes'); as champ) {
         <p class="avertissement"><app-service-indisponible [champ]="champ" /> Valeurs affichées : dernières reçues.</p>
       }
@@ -72,9 +85,10 @@
       </div>
     </app-bloc-section>
 
-    <!-- ===================== Alertes ===================== -->
-    <app-bloc-section titre="Alertes" [sousTitre]="p.alertes.length + ' alerte(s), la plus récente en premier'">
-      @if (p.alertes.length > 0) {
+    <!-- ===================== Alertes : non résolues d'abord, résolues repliées, 10 lignes puis « Voir tout » ===================== -->
+    <app-bloc-section id="alertes" class="ancre" titre="Alertes"
+                      [sousTitre]="alertesNonResolues().length + ' à traiter, ' + alertesResolues().length + ' résolue(s)'">
+      @if (alertesVisibles().length > 0) {
         <div class="sc-tableau-conteneur">
           <table class="sc-tableau">
             <thead>
@@ -90,14 +104,14 @@
               </tr>
             </thead>
             <tbody>
-              @for (a of p.alertes; track a.id) {
-                <tr [attr.data-alerte]="a.id">
+              @for (a of alertesVisibles(); track a.id) {
+                <tr [attr.data-alerte]="a.id" [class.resolue]="a.statut === 'RESOLUE'">
                   <td><app-badge-niveau [valeur]="a.niveau" /></td>
                   <td><app-badge-niveau [valeur]="a.statut" /></td>
                   <td>{{ libellesConstantes[a.typeConstante] }}</td>
                   <td class="sc-num"><app-valeur-mono [valeur]="valeurAlerte(a.valeur)" [unite]="unites[a.typeConstante]" /></td>
-                  <td class="sc-large"><span class="sc-deux-lignes" [title]="a.message ?? a.seuilFranchi">{{ a.message ?? a.seuilFranchi }}</span></td>
-                  <td><app-valeur-mono [valeur]="a.horodatage | date: 'dd/MM/yyyy HH:mm'" /></td>
+                  <td class="detail"><span class="sc-tronque" [matTooltip]="a.message ?? a.seuilFranchi">{{ a.message ?? a.seuilFranchi }}</span></td>
+                  <td><app-valeur-mono [valeur]="a.horodatage | date: 'dd/MM HH:mm'" [matTooltip]="a.horodatage | date: 'dd/MM/yyyy HH:mm:ss'" /></td>
                   <td><app-valeur-mono [valeur]="a.id" /></td>
                   <td class="sc-num">
                     @if (a.statut !== 'RESOLUE') {
@@ -111,20 +125,33 @@
           </table>
         </div>
       } @else {
-        <app-etat-vide message="Aucune alerte pour ce patient." />
+        <app-etat-vide [message]="alertesResolues().length > 0 ? 'Aucune alerte à traiter.' : 'Aucune alerte pour ce patient.'" />
+      }
+      @if (alertesAffichables() > LIGNES || alertesResolues().length > 0) {
+        <div class="sc-actions">
+          @if (alertesAffichables() > LIGNES) {
+            <button mat-stroked-button type="button" (click)="toutesAlertes.set(!toutesAlertes())">
+              {{ toutesAlertes() ? 'Afficher les ' + LIGNES + ' premières' : 'Voir tout (' + alertesAffichables() + ')' }}
+            </button>
+          }
+          @if (alertesResolues().length > 0) {
+            <button mat-button type="button" (click)="afficherResolues.set(!afficherResolues())" [attr.aria-expanded]="afficherResolues()">
+              {{ afficherResolues() ? 'Masquer les alertes résolues' : 'Afficher les ' + alertesResolues().length + ' alertes résolues' }}
+            </button>
+          }
+        </div>
       }
     </app-bloc-section>
 
     <!-- ===================== Interventions ===================== -->
-    <app-bloc-section titre="Interventions" sousTitre="Déclenchées par l'orchestrateur à la suite des alertes">
-      @if (p.interventions.length > 0) {
+    <app-bloc-section id="interventions" class="ancre" titre="Interventions" sousTitre="Déclenchées par l'orchestrateur à la suite des alertes">
+      @if (interventionsVisibles().length > 0) {
         <div class="sc-tableau-conteneur">
           <table class="sc-tableau">
             <thead>
               <tr>
                 <th scope="col">Type</th>
                 <th scope="col">Description</th>
-                <th scope="col">Fiche</th>
                 <th scope="col">Référence</th>
                 <th scope="col">Feuille de soins</th>
                 <th scope="col">Facturation</th>
@@ -133,11 +160,10 @@
               </tr>
             </thead>
             <tbody>
-              @for (i of p.interventions; track i.id) {
+              @for (i of interventionsVisibles(); track i.id) {
                 <tr [attr.data-intervention]="i.id">
-                  <td>{{ libelleIntervention(i.type) }}</td>
-                  <td class="sc-large"><span class="sc-deux-lignes" [title]="i.description">{{ i.description }}</span></td>
-                  <td><app-valeur-mono [valeur]="i.id" /></td>
+                  <td>{{ i.type | libelleCode }}</td>
+                  <td class="detail"><span class="sc-tronque" [matTooltip]="i.description + ' (fiche ' + i.id + ')'">{{ i.description }}</span></td>
                   <td><app-valeur-mono [valeur]="i.referenceExterne" /></td>
                   <td><app-valeur-mono [valeur]="i.numeroFeuilleSoins" /></td>
                   <td><app-badge-niveau [valeur]="i.statutFacturation" /></td>
@@ -148,67 +174,72 @@
             </tbody>
           </table>
         </div>
+        @if (p.interventions.length > LIGNES) {
+          <div class="sc-actions">
+            <button mat-stroked-button type="button" (click)="toutesInterventions.set(!toutesInterventions())">
+              {{ toutesInterventions() ? 'Afficher les ' + LIGNES + ' premières' : 'Voir tout (' + p.interventions.length + ')' }}
+            </button>
+          </div>
+        }
       } @else {
         <app-etat-vide message="Aucune intervention pour ce patient." />
       }
     </app-bloc-section>
 
-    <div class="pile">
-      <!-- ===================== Traitements ===================== -->
-      <app-bloc-section titre="Traitements en cours">
-        @if (p.traitements.length > 0) {
-          <ul class="traitements">
-            @for (t of p.traitements; track t.id) {
-              <li>
-                <span class="medicament">{{ t.medicament }}</span>
-                <span>{{ t.posologie }}</span>
-                <span class="sc-t-12 sc-secondaire">
-                  {{ t.prescripteur }}, du <app-valeur-mono [valeur]="t.dateDebut | date: 'dd/MM/yyyy'" />
-                  au <app-valeur-mono [valeur]="t.dateFin | date: 'dd/MM/yyyy'" />
-                </span>
-              </li>
-            }
-          </ul>
-        } @else {
-          <app-etat-vide message="Aucun traitement actif." />
-        }
-      </app-bloc-section>
+    <!-- ===================== Traitements ===================== -->
+    <app-bloc-section id="traitements" class="ancre" titre="Traitements en cours">
+      @if (p.traitements.length > 0) {
+        <ul class="traitements">
+          @for (t of p.traitements; track t.id) {
+            <li>
+              <span class="medicament">{{ t.medicament }}</span>
+              <span>{{ t.posologie }}</span>
+              <span class="sc-t-12 sc-secondaire">
+                {{ t.prescripteur }}, du <app-valeur-mono [valeur]="t.dateDebut | date: 'dd/MM/yyyy'" />
+                au <app-valeur-mono [valeur]="t.dateFin | date: 'dd/MM/yyyy'" />
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-etat-vide message="Aucun traitement actif." />
+      }
+    </app-bloc-section>
 
-      <!-- ===================== Historique de soins (SOAP CNAM via le dashboard, paginé) ===================== -->
-      <app-bloc-section titre="Historique de soins" sousTitre="Source : SOAP consulterHistorique (CNAM), via le dashboard GraphQL">
-        @if (historiqueIndisponible(); as champ) {
-          <app-service-indisponible [champ]="champ" />
-        } @else if (historique(); as h) {
-          <div class="sc-tableau-conteneur">
-            <table mat-table [dataSource]="h.elements" class="sc-tableau">
-              <ng-container matColumnDef="date">
-                <th mat-header-cell *matHeaderCellDef>Date</th>
-                <td mat-cell *matCellDef="let e"><app-valeur-mono [valeur]="e.date | date: 'dd/MM/yyyy'" /></td>
-              </ng-container>
-              <ng-container matColumnDef="etablissement">
-                <th mat-header-cell *matHeaderCellDef>Établissement</th>
-                <td mat-cell *matCellDef="let e">{{ e.etablissement }}</td>
-              </ng-container>
-              <ng-container matColumnDef="diagnostic">
-                <th mat-header-cell *matHeaderCellDef>Diagnostic</th>
-                <td mat-cell *matCellDef="let e" class="sc-large"><span class="sc-deux-lignes" [title]="e.diagnostic">{{ e.diagnostic }}</span></td>
-              </ng-container>
-              <ng-container matColumnDef="actes">
-                <th mat-header-cell *matHeaderCellDef>Actes</th>
-                <td mat-cell *matCellDef="let e"><app-valeur-mono [valeur]="actes(e)" /></td>
-              </ng-container>
-              <ng-container matColumnDef="numeroFeuilleSoins">
-                <th mat-header-cell *matHeaderCellDef>Feuille</th>
-                <td mat-cell *matCellDef="let e"><app-valeur-mono [valeur]="e.numeroFeuilleSoins" /></td>
-              </ng-container>
-              <tr mat-header-row *matHeaderRowDef="colonnesHistorique"></tr>
-              <tr mat-row *matRowDef="let e; columns: colonnesHistorique"></tr>
-            </table>
-          </div>
-          <mat-paginator [length]="h.totalElements" [pageSize]="tailleHistorique" [pageIndex]="pageHistorique()"
-                         [hidePageSize]="true" (page)="changerPage($event)" aria-label="Pages de l'historique" />
-        }
-      </app-bloc-section>
-    </div>
+    <!-- ===================== Historique de soins (SOAP CNAM via le dashboard, paginé) ===================== -->
+    <app-bloc-section id="historique" class="ancre" titre="Historique de soins" sousTitre="SOAP consulterHistorique (CNAM), via le dashboard GraphQL">
+      @if (historiqueIndisponible(); as champ) {
+        <app-service-indisponible [champ]="champ" />
+      } @else if (historique(); as h) {
+        <div class="sc-tableau-conteneur">
+          <table mat-table [dataSource]="h.elements" class="sc-tableau">
+            <ng-container matColumnDef="date">
+              <th mat-header-cell *matHeaderCellDef>Date</th>
+              <td mat-cell *matCellDef="let e"><app-valeur-mono [valeur]="e.date | date: 'dd/MM/yyyy'" /></td>
+            </ng-container>
+            <ng-container matColumnDef="etablissement">
+              <th mat-header-cell *matHeaderCellDef>Établissement</th>
+              <td mat-cell *matCellDef="let e">{{ e.etablissement }}</td>
+            </ng-container>
+            <ng-container matColumnDef="diagnostic">
+              <th mat-header-cell *matHeaderCellDef>Diagnostic</th>
+              <td mat-cell *matCellDef="let e" class="detail"><span class="sc-tronque" [matTooltip]="e.diagnostic">{{ e.diagnostic }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="actes">
+              <th mat-header-cell *matHeaderCellDef>Actes</th>
+              <td mat-cell *matCellDef="let e"><app-valeur-mono [valeur]="actes(e)" /></td>
+            </ng-container>
+            <ng-container matColumnDef="numeroFeuilleSoins">
+              <th mat-header-cell *matHeaderCellDef>Feuille</th>
+              <td mat-cell *matCellDef="let e"><app-valeur-mono [valeur]="e.numeroFeuilleSoins" /></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="colonnesHistorique"></tr>
+            <tr mat-row *matRowDef="let e; columns: colonnesHistorique"></tr>
+          </table>
+        </div>
+        <mat-paginator [length]="h.totalElements" [pageSize]="tailleHistorique" [pageIndex]="pageHistorique()"
+                       [hidePageSize]="true" (page)="changerPage($event)" aria-label="Pages de l'historique" />
+      }
+    </app-bloc-section>
   }
 </div>

@@ -195,6 +195,8 @@ services:
       - "${KEYCLOAK_PORT:-8180}:8080"
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
+      # thème de connexion SahtiConnect (hérite de keycloak.v2 ; activé par "loginTheme" dans le realm)
+      - ./docker/keycloak/themes/sahticonnect:/opt/keycloak/themes/sahticonnect:ro
     healthcheck:
       # l'image n'a ni curl ni wget : requête HTTP en bash sur le port de management (9000)
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'UP' <&3"]

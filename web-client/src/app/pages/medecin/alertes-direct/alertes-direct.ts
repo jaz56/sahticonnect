@@ -1,8 +1,7 @@
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
 import { Subscription } from 'rxjs';
@@ -14,7 +13,7 @@ import {
 } from '../../../graphql/generated';
 import { SessionService } from '../../../core/session.service';
 import { NotificationService } from '../../../core/notification.service';
-import { Pastille } from '../../../shared/pastille';
+import { BadgeNiveau, BlocSection, ElementFil, EnTetePage, EtatVide, LibelleCodePipe, ValeurMono } from '../../../shared/ui';
 import { LIBELLES_CONSTANTES, LIBELLES_INTERVENTIONS, libelle } from '../../../shared/libelles';
 
 type AlerteDirecte = NouvelleAlerteSubscription['nouvelleAlerte'];
@@ -24,11 +23,15 @@ const MAX_EN_LISTE = 50;
 
 /**
  * Temps réel côté médecin : subscriptions GraphQL (WebSocket graphql-transport-ws via la gateway).
- * nouvelleAlerte → liste en direct + notification colorée selon le niveau ; nouvelleIntervention → fiche qui apparaît.
+ * nouvelleAlerte → liste en direct (filet de gravité, badge) + notification discrète en haut à droite ;
+ * nouvelleIntervention → l'intervention apparaît dans la seconde colonne.
  */
 @Component({
   selector: 'app-alertes-direct',
-  imports: [DatePipe, DecimalPipe, RouterLink, MatCardModule, MatIconModule, MatSlideToggleModule, MatButtonModule, Pastille],
+  imports: [
+    DatePipe, DecimalPipe, RouterLink, MatSlideToggleModule, MatButtonModule, MatTooltipModule, BadgeNiveau, BlocSection,
+    EnTetePage, EtatVide, LibelleCodePipe, ValeurMono,
+  ],
   templateUrl: './alertes-direct.html',
   styleUrl: './alertes-direct.scss',
 })
@@ -43,6 +46,7 @@ export default class AlertesDirect {
   protected readonly alertes = signal<AlerteDirecte[]>([]);
   protected readonly interventions = signal<InterventionDirecte[]>([]);
   protected readonly depuis = new Date();
+  protected readonly fil: ElementFil[] = [{ libelle: 'Espace médecin' }, { libelle: 'Alertes en direct' }];
   protected readonly libelleConstante = (c: string) => libelle(LIBELLES_CONSTANTES, c);
   protected readonly libelleIntervention = (c: string) => libelle(LIBELLES_INTERVENTIONS, c);
 
@@ -57,7 +61,7 @@ export default class AlertesDirect {
           const alerte = r.data?.nouvelleAlerte;
           if (alerte) {
             this.alertes.update((liste) => [alerte, ...liste].slice(0, MAX_EN_LISTE));
-            this.notifications.alerte(`${alerte.niveau} · ${alerte.patientId} · ${alerte.message ?? alerte.seuilFranchi}`, alerte.niveau);
+            this.notifications.alerte(`${alerte.patientId} : ${alerte.message ?? alerte.seuilFranchi}`, alerte.niveau);
           }
         }),
         this.interventionsGql.subscribe({ variables: { patientId } }).subscribe((r) => {

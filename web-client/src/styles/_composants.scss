@@ -50,6 +50,9 @@
 .sc-coupure { overflow-wrap: anywhere; min-width: 0; }
 .sc-tronque { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
+// Cible d'une ancre (sous-navigation) : arrive sous la barre du haut ET la sous-navigation collées
+.ancre { display: block; scroll-margin-top: calc(var(--sc-hauteur-barre-haut) + 60px); }
+
 // Titre de section : 15 px, petites capitales espacées, gris encre
 .sc-titre-section {
   margin: 0;
@@ -170,6 +173,30 @@
   .mat-mdc-tab-body-wrapper {
     margin-top: var(--sc-e-12);
   }
+}
+
+// Toast (snackbar) : blanc, filet coloré à gauche, texte encre, bouton accent ; en haut à droite, sous la barre du haut
+.mat-mdc-snack-bar-container.sc-toast {
+  --mat-snack-bar-container-color: var(--sc-surface);
+  --mat-snack-bar-supporting-text-color: var(--sc-encre);
+  --mat-snack-bar-button-color: var(--sc-accent);
+  margin: calc(var(--sc-hauteur-barre-haut) + var(--sc-e-12)) var(--sc-e-16) 0 !important;
+  max-width: 420px;
+
+  .mdc-snackbar__surface {
+    border: var(--sc-trait) solid var(--sc-bordure);
+    border-left: 3px solid var(--sc-bordure-forte);
+    box-shadow: var(--sc-ombre-flottante);
+  }
+
+  .mat-mdc-snack-bar-action {
+    font-weight: var(--sc-graisse-forte);
+  }
+
+  &.sc-toast-critique .mdc-snackbar__surface,
+  &.sc-toast-erreur .mdc-snackbar__surface { border-left-color: var(--sc-critique); }
+  &.sc-toast-elevee .mdc-snackbar__surface { border-left-color: var(--sc-elevee); }
+  &.sc-toast-succes .mdc-snackbar__surface { border-left-color: var(--sc-accent); }
 }
 
 // =====================================================================================================================

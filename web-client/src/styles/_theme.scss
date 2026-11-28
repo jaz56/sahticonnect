@@ -131,6 +131,32 @@ html {
     label-text-weight: 500,
   ));
 
+  // ---------- Interrupteur : piste accent une fois activé, neutre bordée sinon ----------
+  @include mat.slide-toggle-overrides((
+    selected-track-color: var(--sc-accent),
+    selected-hover-track-color: var(--sc-accent),
+    selected-focus-track-color: var(--sc-accent),
+    selected-pressed-track-color: var(--sc-accent),
+    selected-handle-color: var(--sc-surface),
+    selected-hover-handle-color: var(--sc-surface),
+    selected-focus-handle-color: var(--sc-surface),
+    selected-pressed-handle-color: var(--sc-surface),
+    selected-icon-color: var(--sc-accent),
+    unselected-track-color: var(--sc-neutre-pale),
+    unselected-hover-track-color: var(--sc-neutre-pale),
+    unselected-focus-track-color: var(--sc-neutre-pale),
+    unselected-pressed-track-color: var(--sc-neutre-pale),
+    unselected-handle-color: var(--sc-encre-secondaire),
+    unselected-hover-handle-color: var(--sc-encre),
+    unselected-focus-handle-color: var(--sc-encre),
+    unselected-pressed-handle-color: var(--sc-encre),
+    track-outline-color: var(--sc-bordure-forte),
+    label-text-size: var(--sc-t-14),
+    // un interrupteur reste arrondi (exception à la règle des 6 px : c'est sa forme reconnaissable)
+    track-shape: 999px,
+    handle-shape: 999px,
+  ));
+
   // ---------- Onglets : soulignés, compacts, alignés à gauche ----------
   @include mat.tabs-overrides((
     active-indicator-color: var(--sc-accent),

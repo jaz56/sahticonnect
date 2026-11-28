@@ -3,3 +3,9 @@ docker/** text eol=lf
 *.sh text eol=lf
 **/Dockerfile text eol=lf
 Dockerfile text eol=lf
+# Formats binaires : jamais de conversion de fin de ligne, même sous docker/** (règles placées après : elles l'emportent)
+*.woff2 binary
+*.woff binary
+*.png binary
+*.ico binary
+*.jpg binary

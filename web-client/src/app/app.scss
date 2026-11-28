@@ -44,6 +44,7 @@
   overflow-y: auto;
 }
 
+// le nom en capitales espacées, comme sur la page de connexion (thème Keycloak sahticonnect)
 .marque {
   display: flex;
   align-items: center;
@@ -51,10 +52,11 @@
   height: var(--sc-hauteur-barre-haut);
   padding: 0 var(--sc-e-24);
   border-bottom: var(--sc-trait) solid var(--sc-barre-filet);
-  font-size: var(--sc-t-20);
-  line-height: var(--sc-lh-20);
+  font-size: var(--sc-t-15);
+  line-height: var(--sc-lh-15);
   font-weight: var(--sc-graisse-forte);
-  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
   color: var(--sc-barre-texte-fort);
   text-decoration: none;
 }

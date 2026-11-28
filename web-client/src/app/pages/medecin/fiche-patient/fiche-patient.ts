@@ -1,4 +1,4 @@
-import { Component, DestroyRef, LOCALE_ID, computed, effect, inject, input, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, LOCALE_ID, computed, effect, inject, input, signal } from '@angular/core';
 import { DatePipe, formatNumber } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -7,6 +7,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { PaginateurFr } from '../../../shared/ui/paginateur-fr';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
 import { switchMap, timer } from 'rxjs';
@@ -24,8 +25,8 @@ import { NotificationService } from '../../../core/notification.service';
 import { DtPipe } from '../../../core/dt.pipe';
 import { LIBELLES_CONSTANTES, LIBELLES_INTERVENTIONS, libelle } from '../../../shared/libelles';
 import {
-  BadgeNiveau, BlocSection, ElementFil, EnTetePage, EtatErreur, EtatVide, MoniteurConstante, ServiceIndisponible,
-  ValeurMono,
+  BadgeNiveau, BlocSection, ElementFil, EnTetePage, EtatErreur, EtatVide, LibelleCodePipe, MoniteurConstante,
+  ServiceIndisponible, ValeurMono,
 } from '../../../shared/ui';
 
 type Fiche = NonNullable<FichePatientQuery['patient']>;
@@ -56,15 +57,15 @@ function token(nom: string, defaut: string): string {
   selector: 'app-fiche-patient',
   imports: [
     DatePipe, RouterLink, DtPipe, MatButtonModule, MatTableModule, MatPaginatorModule, MatProgressBarModule,
-    BaseChartDirective, BadgeNiveau, BlocSection, EnTetePage, EtatErreur, EtatVide, MoniteurConstante,
-    ServiceIndisponible, ValeurMono,
+    MatTooltipModule, BaseChartDirective, BadgeNiveau, BlocSection, EnTetePage, EtatErreur, EtatVide, LibelleCodePipe,
+    MoniteurConstante, ServiceIndisponible, ValeurMono,
   ],
   // Chart.js n'est chargé qu'avec cet écran (chunk lazy), pas dans le bundle initial
   providers: [provideCharts(withDefaultRegisterables()), { provide: MatPaginatorIntl, useClass: PaginateurFr }],
   templateUrl: './fiche-patient.html',
   styleUrl: './fiche-patient.scss',
 })
-export default class FichePatient {
+export default class FichePatient implements AfterViewInit {
   private readonly ficheGql = inject(FichePatientGQL);
   private readonly constantesGql = inject(ConstantesPatientGQL);
   private readonly historiqueGql = inject(HistoriqueSoinsGQL);
@@ -101,6 +102,36 @@ export default class FichePatient {
     { libelle: 'Tableau de bord', lien: '/medecin/tableau-de-bord' },
     { libelle: this.id() },
   ]);
+
+  // ---------- Sous-navigation par ancres (fixe sous la barre du haut), section visible suivie au défilement ----------
+  protected readonly sections = [
+    { id: 'constantes', libelle: 'Constantes' },
+    { id: 'alertes', libelle: 'Alertes' },
+    { id: 'interventions', libelle: 'Interventions' },
+    { id: 'traitements', libelle: 'Traitements' },
+    { id: 'historique', libelle: 'Historique' },
+  ];
+  protected readonly sectionActive = signal('constantes');
+  private readonly hote = inject(ElementRef<HTMLElement>);
+  private readonly destruction = inject(DestroyRef);
+
+  // ---------- Tableaux : 10 lignes, puis « Voir tout » ; alertes résolues repliées ----------
+  protected readonly LIGNES = 10;
+  protected readonly toutesAlertes = signal(false);
+  protected readonly afficherResolues = signal(false);
+  protected readonly toutesInterventions = signal(false);
+  protected readonly alertesNonResolues = computed(() => (this.fiche()?.alertes ?? []).filter((a) => a.statut !== 'RESOLUE'));
+  protected readonly alertesResolues = computed(() => (this.fiche()?.alertes ?? []).filter((a) => a.statut === 'RESOLUE'));
+  protected readonly alertesVisibles = computed(() => {
+    const liste = [...this.alertesNonResolues(), ...(this.afficherResolues() ? this.alertesResolues() : [])];
+    return this.toutesAlertes() ? liste : liste.slice(0, this.LIGNES);
+  });
+  protected readonly alertesAffichables = computed(() =>
+    this.alertesNonResolues().length + (this.afficherResolues() ? this.alertesResolues().length : 0));
+  protected readonly interventionsVisibles = computed(() => {
+    const liste = this.fiche()?.interventions ?? [];
+    return this.toutesInterventions() ? liste : liste.slice(0, this.LIGNES);
+  });
 
   /** Mesures par type, de la plus ancienne à la plus récente. */
   private readonly series = computed(() => {
@@ -230,6 +261,45 @@ export default class FichePatient {
           this.constantes.set(r.data.patient.constantes ?? null);
         }
       });
+  }
+
+  ngAfterViewInit(): void {
+    if (typeof IntersectionObserver === 'undefined') {
+      return; // jsdom (tests)
+    }
+    // la section la plus haute visible sous la sous-navigation devient l'onglet actif
+    const observateur = new IntersectionObserver(
+      (entrees) => {
+        const visible = entrees.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visible) {
+          this.sectionActive.set(visible.target.id);
+        }
+      },
+      { rootMargin: '-120px 0px -55% 0px' },
+    );
+    const observer = () => this.sections.forEach((s) => {
+      const el = (this.hote.nativeElement as HTMLElement).querySelector(`#${s.id}`);
+      if (el) {
+        observateur.observe(el);
+      }
+    });
+    // les sections n'existent qu'une fois la fiche chargée
+    const minuteur = setInterval(() => {
+      if ((this.hote.nativeElement as HTMLElement).querySelector('#constantes')) {
+        observer();
+        clearInterval(minuteur);
+      }
+    }, 200);
+    this.destruction.onDestroy(() => {
+      clearInterval(minuteur);
+      observateur.disconnect();
+    });
+  }
+
+  protected allerA(id: string): void {
+    this.sectionActive.set(id);
+    const reduit = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (this.hote.nativeElement as HTMLElement).querySelector(`#${id}`)?.scrollIntoView({ behavior: reduit ? 'auto' : 'smooth', block: 'start' });
   }
 
   /** errorPolicy « all » : une réponse partielle garde ses données ET ses erreurs. */

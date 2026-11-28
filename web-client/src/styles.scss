@@ -102,10 +102,3 @@ table.tableau {
 .pastille.MODERE, .pastille.EN_ATTENTE { color: var(--sahti-modere); background: var(--sahti-modere-fond); }
 .pastille.FAIBLE, .pastille.FACTUREE, .pastille.RESOLUE, .pastille.OK, .pastille.CONFIRME, .pastille.TERMINEE { color: var(--sahti-faible); background: var(--sahti-faible-fond); }
 .pastille.COMPENSE, .pastille.ANNULEE, .pastille.ANNULE { color: #5b3f8c; background: #efe7fb; }
-
-// ===================== Snackbars =====================
-
-.snack-erreur { --mat-snack-bar-container-color: #5f1410; }
-.snack-succes { --mat-snack-bar-container-color: #174d2a; }
-.snack-critique { --mat-snack-bar-container-color: var(--sahti-critique); }
-.snack-elevee { --mat-snack-bar-container-color: var(--sahti-elevee); }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <!-- Papier ECG : petits carreaux de 8 px, grand carreau de 40 px, traits très discrets sur fond encre -->
+  <g fill="none" stroke="#ffffff">
+    <path d="M8 0V40M16 0V40M24 0V40M32 0V40M0 8H40M0 16H40M0 24H40M0 32H40" stroke-opacity="0.03" stroke-width="1"/>
+    <path d="M0 0.5H40M0.5 0V40" stroke-opacity="0.05" stroke-width="1"/>
+  </g>
+</svg>

@@ -10,7 +10,7 @@ let compteur = 0;
 @Component({
   selector: 'app-bloc-section',
   template: `
-    <section class="bloc" [attr.aria-labelledby]="idTitre">
+    <section class="bloc" [class.accent]="accent()" [attr.aria-labelledby]="idTitre">
       <div class="tete">
         <div class="titres">
           <h2 [id]="idTitre">{{ titre() }}</h2>
@@ -29,6 +29,8 @@ let compteur = 0;
       border-radius: var(--sc-rayon);
       padding: var(--sc-e-24);
     }
+    /* bloc principal d'un écran : filet d'accent de 3 px en haut (pas sur les petits blocs) */
+    .bloc.accent { border-top: 3px solid var(--sc-accent); }
     .tete {
       display: flex;
       flex-wrap: wrap;
@@ -63,6 +65,8 @@ let compteur = 0;
 export class BlocSection {
   readonly titre = input.required<string>();
   readonly sousTitre = input<string>();
+  /** Bloc principal de l'écran : filet d'accent de 3 px en haut. */
+  readonly accent = input(false);
 
   protected readonly idTitre = `bloc-${++compteur}`;
 }

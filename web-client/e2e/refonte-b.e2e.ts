@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { CompteDemo, prochainJourOuvre, seConnecter } from './outils';
+import { CompteDemo, declencherAlerteApi, prochainJourOuvre, seConnecter } from './outils';
 
 /**
  * Captures avant/après de la refonte, phase B : TOUS les écrans, 1440 × 900, page entière (docs/captures/refonte/phase-b/).
@@ -53,7 +53,19 @@ const ECRANS: Ecran[] = [
   { nom: 'patient-ambulance', compte: 'ahmed', ouvrir: async (p) => { await p.goto('/patient/ambulance'); } },
   { nom: 'medecin-tableau-de-bord', compte: 'dr.chaabane', ouvrir: async (p) => { await p.goto('/medecin/tableau-de-bord'); } },
   { nom: 'medecin-fiche-patient', compte: 'dr.chaabane', ouvrir: async (p) => { await p.goto('/medecin/patients/PAT-0001'); await expect(p.getByTestId('couverture')).toBeVisible(); } },
-  { nom: 'medecin-alertes-direct', compte: 'dr.chaabane', ouvrir: async (p) => { await p.goto('/medecin/alertes'); } },
+  {
+    // deux alertes déclenchées par l'API pendant que la page écoute : liste, interventions et toast visibles
+    nom: 'medecin-alertes-direct', compte: 'dr.chaabane', ouvrir: async (p) => {
+      const websocket = p.waitForEvent('websocket');
+      await p.goto('/medecin/alertes');
+      await websocket;
+      await p.waitForTimeout(1500);
+      await declencherAlerteApi(p.request, 'PAT-0003', 'ELEVEE');
+      await declencherAlerteApi(p.request, 'PAT-0001', 'CRITIQUE');
+      await expect(p.locator('[data-alerte]').first()).toBeVisible({ timeout: 20_000 });
+      await p.waitForTimeout(2500);
+    },
+  },
   {
     nom: 'admin-workflows', compte: 'admin', ouvrir: async (p) => {
       await p.goto(`/admin/workflows${process.env['REFONTE_WF'] ? '?id=' + process.env['REFONTE_WF'] : ''}`);

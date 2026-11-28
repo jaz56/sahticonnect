@@ -1,6 +1,7 @@
 {
   "realm": "sahticonnect",
   "displayName": "SahtiConnect",
+  "loginTheme": "sahticonnect",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,

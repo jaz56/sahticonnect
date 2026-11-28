@@ -2,10 +2,11 @@ import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from
 import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
 import localeFrTn from '@angular/common/locales/fr-TN';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { routes } from './app.routes';
+import { TitreSahti } from './core/titre.strategy';
 import { environment } from '../environments/environment';
 import { erreurInterceptor } from './core/erreur.interceptor';
 import { jetonInterceptor } from './core/auth/jeton.interceptor';
@@ -20,6 +21,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
+    // titre d'onglet : « Fiche patient · SahtiConnect »
+    { provide: TitleStrategy, useClass: TitreSahti },
     // OIDC Keycloak (Authorization Code + PKCE) ; le jeton est ajouté avant l'intercepteur d'erreurs
     provideAuthentification(),
     provideHttpClient(withInterceptors([jetonInterceptor, erreurInterceptor])),

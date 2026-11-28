@@ -1,44 +1,91 @@
+.ecoute {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sc-e-16);
+}
+
 .colonnes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: var(--sc-e-16);
+  align-items: start;
 }
 
-h2 {
+.flux {
   display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-12);
+}
+
+// Événement : fond blanc, filet de 3 px à gauche (couleur du niveau ; neutre pour une intervention)
+.evenement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-8);
+  min-width: 0;
+  padding: var(--sc-e-16);
+  background: var(--sc-surface);
+  border: var(--sc-trait) solid var(--sc-bordure);
+  border-left: 3px solid var(--sc-bordure-forte);
+  border-radius: var(--sc-rayon);
+  animation: apparition var(--sc-duree-longue) var(--sc-courbe);
+
+  &.CRITIQUE {
+    border-left-color: var(--sc-critique);
+  }
+
+  &.ELEVEE {
+    border-left-color: var(--sc-elevee);
+  }
+
+  &.intervention {
+    border-left-color: var(--sc-accent);
+  }
+}
+
+.tete {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font: var(--mat-sys-title-large);
+  gap: var(--sc-e-8) var(--sc-e-12);
+
+  .quoi {
+    font-weight: var(--sc-graisse-forte);
+  }
+
+  .valeur {
+    font-size: var(--sc-t-15);
+  }
+
+  .heure {
+    margin-left: auto;
+    color: var(--sc-encre-secondaire);
+  }
 }
 
-.alerte,
-.intervention {
-  margin-bottom: 10px;
-  animation: apparition 0.4s ease-out;
+.message {
+  margin: 0;
+  color: var(--sc-encre-secondaire);
 }
 
-.alerte.CRITIQUE {
-  border-left: 6px solid var(--sahti-critique);
-  background: var(--sahti-critique-fond);
-}
-
-.alerte.ELEVEE {
-  border-left: 6px solid var(--sahti-elevee);
-  background: var(--sahti-elevee-fond);
-}
-
-.intervention {
-  border-left: 6px solid var(--mat-sys-primary);
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sc-e-8) var(--sc-e-12);
+  font-size: var(--sc-t-12);
+  line-height: var(--sc-lh-12);
 }
 
 @keyframes apparition {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: none; }
-}
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 
-@media (max-width: 900px) {
-  .colonnes {
-    grid-template-columns: 1fr;
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

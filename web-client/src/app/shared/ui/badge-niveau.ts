@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { libelleCode } from '../libelles-codes';
 
 /** Ton d'un badge : les couleurs de gravité sont réservées aux niveaux anormaux, à l'échec et au « à régulariser ». */
 export type Ton = 'critique' | 'elevee' | 'neutre' | 'accent' | 'attenue';
@@ -16,35 +17,9 @@ const TONS: Record<string, Ton> = {
   IGNOREE: 'attenue',
 };
 
-const LIBELLES: Record<string, string> = {
-  CRITIQUE: 'Critique',
-  ELEVEE: 'Élevée',
-  ELEVE: 'Élevé',
-  MODERE: 'Modéré',
-  FAIBLE: 'Faible',
-  NORMAL: 'Normal',
-  NOUVELLE: 'Nouvelle',
-  PRISE_EN_CHARGE: 'Prise en charge',
-  RESOLUE: 'Résolue',
-  EN_ATTENTE: 'En attente',
-  FACTUREE: 'Facturée',
-  A_REGULARISER: 'À régulariser',
-  ECHEC: 'Échec',
-  OK: 'Réussie',
-  IGNOREE: 'Ignorée',
-  EN_COURS: 'En cours',
-  A_VENIR: 'À venir',
-  COMPENSE: 'Compensé',
-  ANNULEE: 'Annulée',
-  ANNULE: 'Annulé',
-  ALERTE_RECUE: 'Alerte reçue',
-  DROITS_VERIFIES: 'Droits vérifiés',
-  INTERVENTION_DECLENCHEE: 'Intervention déclenchée',
-  FICHE_PUBLIEE: 'Fiche publiée',
-};
-
+/** Libellé français d'un code (table unique : shared/libelles-codes.ts). */
 export function libelleNiveau(code: string | null | undefined): string {
-  return code ? (LIBELLES[code] ?? code) : '—';
+  return libelleCode(code);
 }
 
 /**

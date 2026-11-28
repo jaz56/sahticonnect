@@ -1,4 +1,4 @@
-import { Browser, Page, expect } from '@playwright/test';
+import { APIRequestContext, Browser, Page, expect } from '@playwright/test';
 
 /** Prochain jour de consultation (pas un dimanche) dans au moins `decalage` jours, au format ISO. */
 export function prochainJourOuvre(decalage: number): string {
@@ -61,4 +61,29 @@ export async function simulerAlerte(page: Page, patient: string, niveau: 'CRITIQ
   const workflowId = (await resultat.getByTestId('workflow-id').textContent())!.trim();
   const alerteId = (await resultat.getByTestId('alerte-id').textContent())!.trim();
   return { workflowId, alerteId };
+}
+
+/**
+ * Déclenche une alerte par l'API (POST /api/orchestrateur/workflows/declencher via la gateway), avec un jeton du client
+ * Keycloak « scripts » (réservé aux tests). Même corps que le bouton « Simuler une alerte ». Utile quand la page ouverte
+ * doit RECEVOIR l'alerte : un second onglet ne partage pas la session OIDC (sessionStorage propre à chaque onglet).
+ */
+export async function declencherAlerteApi(request: APIRequestContext, patientId: string, niveau: 'CRITIQUE' | 'ELEVEE'): Promise<void> {
+  const jeton = await request.post('http://localhost:8180/realms/sahticonnect/protocol/openid-connect/token', {
+    form: { grant_type: 'password', client_id: 'scripts', username: 'admin', password: 'demo' },
+  });
+  const accessToken = (await jeton.json()).access_token as string;
+  const critique = niveau === 'CRITIQUE';
+  const valeur = critique ? 142 : 118;
+  const seuil = critique ? 'FC > 130' : 'FC ≥ 110';
+  const maintenant = new Date(Date.now() + 60 * 60 * 1000).toISOString().replace(/\.\d{3}Z$/, '+01:00');
+  const reponse = await request.post('http://localhost:8080/api/orchestrateur/workflows/declencher', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: {
+      alerteId: `ALR-${new Date().getFullYear()}-${600000 + Math.floor(Math.random() * 100000)}`,
+      patientId, niveau, typeMesure: 'FREQUENCE_CARDIAQUE', valeur, seuilFranchi: seuil,
+      message: `Alerte ${niveau} : fréquence cardiaque ${valeur} bpm (${seuil})`, horodatage: maintenant,
+    },
+  });
+  expect(reponse.status()).toBe(202);
 }
