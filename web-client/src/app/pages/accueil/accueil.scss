@@ -1,79 +1,143 @@
-.haut {
+// ===================== Présentation éditoriale =====================
+.presentation {
+  background: var(--sc-surface);
+  border-bottom: var(--sc-trait) solid var(--sc-bordure);
+}
+
+.presentation-contenu {
+  max-width: var(--sc-largeur-contenu);
+  margin: 0 auto;
+  padding: var(--sc-e-48) var(--sc-e-32) var(--sc-e-32);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-16);
+}
+
+h1 {
+  margin: 0;
+  max-width: 28ch;
+  font-size: var(--sc-t-32);
+  line-height: var(--sc-lh-32);
+  font-weight: var(--sc-graisse-forte);
+  letter-spacing: -0.02em;
+  color: var(--sc-encre);
+}
+
+.accroche {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--sc-t-20);
+  line-height: var(--sc-lh-20);
+  color: var(--sc-encre-secondaire);
+}
+
+// ===================== État des services : une bande, cases séparées par des filets =====================
+// les filets sont portés par chaque case (droite, bas) et le cadre masque ceux du bord : une ligne incomplète
+// (écran étroit) reste blanche, sans zone grise
+.etats {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
-  gap: 16px;
-  align-items: start;
-}
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));   // noms des services entiers
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--sc-surface);
+  border: var(--sc-trait) solid var(--sc-bordure);
+  border-radius: var(--sc-rayon);
+  overflow: hidden;
 
-.archi {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0;
-}
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sc-e-8);
+    padding: var(--sc-e-16);
+    margin: 0 -1px -1px 0;
+    border-right: var(--sc-trait) solid var(--sc-bordure);
+    border-bottom: var(--sc-trait) solid var(--sc-bordure);
+    min-width: 0;
+  }
 
-.niveau-archi {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
+  .nom {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
 
-.boite {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 130px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container-low);
-  text-align: center;
-
-  small {
-    color: var(--mat-sys-on-surface-variant);
+  .protocoles {
+    gap: var(--sc-e-4);
   }
 }
 
-.client { background: var(--mat-sys-primary-container); }
-.gateway { background: var(--mat-sys-secondary-container); border-color: var(--mat-sys-secondary); min-width: 300px; }
-.rest { border-color: #1565c0; }
-.graphql { border-color: #c2185b; }
-.orchestrateur { border-color: #6a1b9a; }
-.soap { border-color: #2e7d32; }
-.grpc, .capteur { border-style: dashed; }
+.etat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sc-e-8);
+  font-size: var(--sc-t-12);
+  line-height: var(--sc-lh-12);
+  color: var(--sc-encre-secondaire);
 
-.fleche {
-  font: var(--mat-sys-label-small);
-  color: var(--mat-sys-on-surface-variant);
+  .voyant {
+    flex: none;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 2px solid var(--sc-bordure-forte);
+  }
 
-  &::before {
-    content: '↓ ';
+  &.DISPONIBLE {
+    color: var(--sc-encre);
+
+    .voyant {
+      border-color: var(--sc-accent);
+      background: var(--sc-accent);
+    }
+  }
+
+  // service en panne : un échec, comme l'état ECHEC (carré plein, couleur critique, texte explicite)
+  &.INDISPONIBLE {
+    color: var(--sc-critique);
+    font-weight: var(--sc-graisse-forte);
+
+    .voyant {
+      border-radius: 1px;
+      border-color: var(--sc-critique);
+      background: var(--sc-critique);
+    }
   }
 }
 
-.composants {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 8px;
+.sonde {
+  margin: var(--sc-e-16) 0 0;
 }
 
-.plein {
-  width: 100%;
-}
-
+// ===================== Simulation, connexion =====================
 .niveaux {
-  width: 100%;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .resultat {
-  padding: 0 16px 16px;
+  margin: var(--sc-e-24) 0 0;
+  padding-top: var(--sc-e-16);
+  border-top: var(--sc-trait) solid var(--sc-bordure);
+
+  .liens {
+    margin-top: var(--sc-e-8);
+  }
+}
+
+.texte {
+  margin: 0;
+  max-width: 72ch;
 }
 
 @media (max-width: 900px) {
-  .haut {
-    grid-template-columns: 1fr;
+  .presentation-contenu {
+    padding: var(--sc-e-32) var(--sc-e-16) var(--sc-e-24);
+  }
+
+  h1 {
+    font-size: var(--sc-t-28);
+    line-height: var(--sc-lh-28);
   }
 }

@@ -11,7 +11,7 @@
   --sc-surface-sourde: #faf9f7;    // survol de ligne, zone en retrait
   --sc-encre: #17222e;             // texte principal, bleu-noir (16,1:1 sur surface)
   --sc-encre-secondaire: #5e5a54;  // texte secondaire, gris chaud (6,9:1)
-  --sc-encre-tertiaire: #76716a;   // métadonnées, unités (4,8:1)
+  --sc-encre-tertiaire: #6f6a63;   // métadonnées, unités (5,2:1 sur surface, 4,8:1 sur fond)
   --sc-bordure: #e2dfd9;           // filets et bordures de 1 px
   --sc-bordure-forte: #8f8a82;     // contour des contrôles (3,4:1, non-texte)
 
@@ -19,6 +19,21 @@
   --sc-accent: #0f5c63;            // 7,7:1 sur surface
   --sc-accent-pale: #e4efef;       // sélection, élément actif
   --sc-sur-accent: #ffffff;
+  --sc-accent-clair: #5fb2b8;      // même teinte, pour les surfaces sombres (filet actif de la barre latérale : 6,7:1)
+
+  // ---------- Barre latérale sombre ----------
+  --sc-barre-fond: #13212b;
+  --sc-barre-survol: #1c2e3a;
+  --sc-barre-actif: #20364a;
+  --sc-barre-texte: #c3ccd2;       // 10,1:1
+  --sc-barre-texte-fort: #ffffff;
+  --sc-barre-secondaire: #8d9ba5;  // 5,8:1
+  --sc-barre-filet: rgb(255 255 255 / 10%);
+
+  // ---------- Champs de formulaire ----------
+  --sc-champ-fond: #fbfaf8;        // très légèrement teinté
+  --sc-champ-hauteur: 40px;
+  --sc-bouton-hauteur: 36px;
 
   // ---------- Gravité : réservée aux niveaux (et à l'état ECHEC / À régulariser) ----------
   --sc-critique: #a4161a;          // 6,7:1 sur son fond pâle
@@ -34,13 +49,13 @@
   // Chiffres et identifiants (constantes, PAT-, WF-, ALR-, heures, montants) : IBM Plex Mono, chiffres tabulaires
   --sc-police-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
 
-  // Échelle de 6 tailles, chacune avec sa hauteur de ligne (multiples de 4)
-  --sc-t-12: 12px; --sc-lh-12: 16px;   // métadonnées, en-têtes de tableau, badges
-  --sc-t-14: 14px; --sc-lh-14: 20px;   // texte courant de l'interface, cellules
-  --sc-t-16: 16px; --sc-lh-16: 24px;   // titres de bloc, texte de lecture
-  --sc-t-20: 20px; --sc-lh-20: 28px;   // logo, sous-titres forts
-  --sc-t-24: 24px; --sc-lh-24: 32px;   // titre de page
-  --sc-t-32: 32px; --sc-lh-32: 40px;   // valeur d'un moniteur de constante
+  // Échelle de 6 tailles, chacune avec sa hauteur de ligne
+  --sc-t-12: 12px; --sc-lh-12: 16px;   // métadonnées, libellés de champ, badges, étiquettes
+  --sc-t-14: 14px; --sc-lh-14: 20px;   // texte courant de l'interface, cellules, champs
+  --sc-t-15: 15px; --sc-lh-15: 20px;   // titre de section : petites capitales espacées, gris encre
+  --sc-t-20: 20px; --sc-lh-20: 28px;   // logo, titre d'un détail
+  --sc-t-28: 28px; --sc-lh-28: 36px;   // titre de page
+  --sc-t-32: 32px; --sc-lh-32: 40px;   // valeur d'un moniteur, titre de l'accueil
 
   --sc-graisse-normale: 400;
   --sc-graisse-moyenne: 500;
@@ -64,7 +79,7 @@
 
   // ---------- Structure ----------
   --sc-largeur-contenu: 1280px;
-  --sc-largeur-barre-laterale: 240px;
+  --sc-largeur-barre-laterale: 264px;
   --sc-hauteur-barre-haut: 48px;
   --sc-hauteur-ligne-tableau: 48px;
   --sc-icone: 20px;

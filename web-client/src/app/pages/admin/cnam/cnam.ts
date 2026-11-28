@@ -2,13 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { MatCardModule } from '@angular/material/card';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { CnamSoapService } from '../../../core/cnam/cnam-soap.service';
 import {
@@ -24,7 +22,7 @@ import { formaterXml, lireActes } from '../../../core/cnam/xml';
 import { PATIENTS, SessionService } from '../../../core/session.service';
 import { dateIso } from '../../../core/dates';
 import { DtPipe } from '../../../core/dt.pipe';
-import { Pastille } from '../../../shared/pastille';
+import { BadgeNiveau, BlocSection, Champ, ElementFil, EnTetePage, ValeurMono } from '../../../shared/ui';
 
 type Operation = 'verifier' | 'comparer' | 'historique' | 'emettre';
 
@@ -32,8 +30,8 @@ type Operation = 'verifier' | 'comparer' | 'historique' | 'emettre';
 @Component({
   selector: 'app-cnam',
   imports: [
-    DatePipe, NgTemplateOutlet, FormsModule, DtPipe, MatCardModule, MatTabsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    MatButtonModule, MatIconModule, MatProgressBarModule, Pastille,
+    DatePipe, NgTemplateOutlet, FormsModule, DtPipe, MatTabsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatButtonModule, MatProgressBarModule, BadgeNiveau, BlocSection, Champ, EnTetePage, ValeurMono,
   ],
   templateUrl: './cnam.html',
   styleUrl: './cnam.scss',
@@ -47,6 +45,7 @@ export default class Cnam {
   protected readonly filieres: Filiere[] = ['PUBLIQUE', 'PRIVEE', 'REMBOURSEMENT'];
   protected readonly formaterXml = formaterXml;
   protected readonly envoi = signal<Operation | null>(null);
+  protected readonly fil: ElementFil[] = [{ libelle: 'Administration' }, { libelle: 'CNAM (SOAP)' }];
 
   // ---------- verifierDroitsCNAM ----------
   protected verifier = {

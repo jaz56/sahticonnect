@@ -15,6 +15,8 @@ body {
   line-height: var(--sc-lh-14);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  // un mot trop long pour sa ligne (URL, identifiant) passe à la ligne au lieu de déborder
+  overflow-wrap: break-word;
 }
 
 // Chiffres et identifiants : monospace à chiffres tabulaires (les colonnes de chiffres s'alignent), zéro barré

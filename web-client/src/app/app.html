@@ -23,7 +23,7 @@
             <a [routerLink]="entree.lien" routerLinkActive="actif" (click)="fermerMenu()">
               <mat-icon aria-hidden="true">{{ entree.icone }}</mat-icon>
               <span class="libelle">{{ entree.libelle }}</span>
-              <span class="protocole sc-mono" aria-hidden="true">{{ entree.protocole }}</span>
+              <span class="protocoles" aria-hidden="true">@for (p of entree.protocole.split(' + '); track p) {<span class="sc-etiquette">{{ p }}</span>}</span>
             </a>
           </li>
         }
@@ -52,7 +52,8 @@
               aria-controls="barre-laterale" [attr.aria-expanded]="menuOuvert()">
         <mat-icon>menu</mat-icon>
       </button>
-      <a routerLink="/" class="marque-compacte">SahtiConnect</a>
+      <!-- connecté : la place va au patient et à l'utilisateur ; la marque reste dans le tiroir -->
+      @if (!auth.utilisateur()) { <a routerLink="/" class="marque-compacte">SahtiConnect</a> }
     }
     <span class="espace"></span>
 

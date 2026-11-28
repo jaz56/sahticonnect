@@ -1,70 +1,86 @@
+// Onglets des 4 opérations : soulignés, compacts, alignés à gauche ; contenu 24 px sous les onglets
 .onglet {
-  padding: 16px 0;
+  padding-top: var(--sc-e-24);
 }
 
-.resultat {
-  margin-top: 16px;
-}
-
-.deux {
+// Deux offres côte à côte, chacune un groupe de champs (filet à gauche, pas de cadre arrondi)
+.offres {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--sc-e-24);
+}
 
-  fieldset {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: 12px;
-    padding: 8px 16px;
+.offre {
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 0 var(--sc-e-16);
+  border: 0;
+  border-left: 2px solid var(--sc-bordure);
+
+  legend {
+    padding: 0;
+    margin-bottom: var(--sc-e-16);
   }
 }
 
-.chiffres {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.libelle {
-  display: block;
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-table.comparaison {
-  border-collapse: collapse;
-  width: 100%;
-
-  th,
-  td {
-    text-align: left;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-  }
-}
-
+// SOAP Fault : filet critique à gauche, codes en étiquettes mono
 .fault {
   display: flex;
-  gap: 10px;
-  padding: 12px;
-  margin: 8px 0;
-  border-radius: 10px;
-  color: var(--sahti-critique);
-  background: var(--sahti-critique-fond);
+  flex-direction: column;
+  gap: var(--sc-e-8);
+  padding: var(--sc-e-16);
+  border: var(--sc-trait) solid var(--sc-bordure);
+  border-left: 3px solid var(--sc-critique);
+  border-radius: var(--sc-rayon);
+  background: var(--sc-critique-pale);
+
+  .titre-fault {
+    font-weight: var(--sc-graisse-forte);
+    color: var(--sc-critique);
+  }
+
+  .code {
+    border-color: var(--sc-critique);
+    color: var(--sc-critique);
+  }
+
+  p {
+    margin: 0;
+    color: var(--sc-encre);
+  }
+
+  .detail {
+    font-size: var(--sc-t-12);
+    line-height: var(--sc-lh-12);
+    color: var(--sc-encre-secondaire);
+  }
 }
 
-.xml {
-  margin-top: 8px;
+// XML échangé : bloc de code sobre, retour à la ligne (jamais de défilement horizontal)
+.xml-echange {
+  margin: 0;
+  max-height: 420px;
+  overflow: auto;
+  padding: var(--sc-e-16);
+  background: var(--sc-fond);
+  border: var(--sc-trait) solid var(--sc-bordure);
+  border-radius: var(--sc-rayon);
+  font-family: var(--sc-police-mono);
+  font-size: var(--sc-t-12);
+  line-height: var(--sc-lh-12);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sc-tableau .fort td {
+  font-weight: var(--sc-graisse-forte);
+}
+
+.resume,
+.certification {
+  margin: 0;
 }
 
 .certification {
-  word-break: break-all;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-@media (max-width: 900px) {
-  .deux {
-    grid-template-columns: 1fr;
-  }
+  color: var(--sc-encre-secondaire);
 }

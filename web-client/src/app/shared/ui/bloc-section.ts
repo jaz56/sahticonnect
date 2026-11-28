@@ -3,7 +3,8 @@ import { Component, input } from '@angular/core';
 let compteur = 0;
 
 /**
- * Bloc de contenu : titre suivi d'un filet fin, actions à droite (contenu projeté [actions]), marge interne de 24 px.
+ * Bloc de contenu : titre de section suivi d'un filet fin, actions à droite (contenu projeté [actions]), marge interne de
+ * 24 px. Tout le contenu s'aligne sur la même ligne verticale à gauche (bord intérieur du bloc).
  * Surface blanche bordée de 1 px, sans ombre. La section est nommée par son titre (aria-labelledby).
  */
 @Component({
@@ -39,12 +40,15 @@ let compteur = 0;
       border-bottom: var(--sc-trait) solid var(--sc-bordure);
     }
     .titres { display: flex; flex-direction: column; gap: var(--sc-e-4); min-width: 0; }
+    /* titre de section : 15 px, petites capitales espacées, gris encre (même style que .sc-titre-section) */
     h2 {
       margin: 0;
-      font-size: var(--sc-t-16);
-      line-height: var(--sc-lh-16);
+      font-size: var(--sc-t-15);
+      line-height: var(--sc-lh-15);
       font-weight: var(--sc-graisse-forte);
-      color: var(--sc-encre);
+      font-variant-caps: all-small-caps;
+      letter-spacing: 0.06em;
+      color: var(--sc-encre-secondaire);
     }
     p {
       margin: 0;

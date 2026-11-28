@@ -11,8 +11,7 @@
     content: '';
     grid-column: 1;
     grid-row: 1;
-    background: var(--sc-surface);
-    border-right: var(--sc-trait) solid var(--sc-bordure);
+    background: var(--sc-barre-fond);
   }
 }
 
@@ -51,12 +50,12 @@
   flex: none;
   height: var(--sc-hauteur-barre-haut);
   padding: 0 var(--sc-e-24);
-  border-bottom: var(--sc-trait) solid var(--sc-bordure);
+  border-bottom: var(--sc-trait) solid var(--sc-barre-filet);
   font-size: var(--sc-t-20);
   line-height: var(--sc-lh-20);
   font-weight: var(--sc-graisse-forte);
   letter-spacing: -0.015em;
-  color: var(--sc-encre);
+  color: var(--sc-barre-texte-fort);
   text-decoration: none;
 }
 
@@ -76,43 +75,48 @@
     gap: var(--sc-e-12);
     height: 40px;
     padding: 0 var(--sc-e-16) 0 var(--sc-e-24);
-    color: var(--sc-encre-secondaire);
+    color: var(--sc-barre-texte);
     text-decoration: none;
     transition: background-color var(--sc-duree) var(--sc-courbe), color var(--sc-duree) var(--sc-courbe);
 
     &:hover {
-      background: var(--sc-fond);
-      color: var(--sc-encre);
+      background: var(--sc-barre-survol);
+      color: var(--sc-barre-texte-fort);
     }
 
     &:focus-visible {
+      outline: 2px solid var(--sc-accent-clair);
       outline-offset: -2px;
     }
   }
 
   // élément actif : filet d'accent à gauche, texte en encre
   a.actif {
-    color: var(--sc-encre);
-    font-weight: var(--sc-graisse-forte);
+    background: var(--sc-barre-actif);
+    color: var(--sc-barre-texte-fort);
+
+    .libelle {
+      font-weight: var(--sc-graisse-forte);
+    }
 
     &::before {
       content: '';
       position: absolute;
       left: 0;
-      top: var(--sc-e-8);
-      bottom: var(--sc-e-8);
+      top: 0;
+      bottom: 0;
       width: 3px;
-      background: var(--sc-accent);
+      background: var(--sc-accent-clair);
     }
 
     mat-icon {
-      color: var(--sc-accent);
+      color: var(--sc-accent-clair);
     }
   }
 
   mat-icon {
     flex: none;
-    color: var(--sc-encre-tertiaire);
+    color: var(--sc-barre-secondaire);
   }
 
   .libelle {
@@ -123,11 +127,15 @@
     text-overflow: ellipsis;
   }
 
-  .protocole {
-    font-size: var(--sc-t-12);
-    line-height: var(--sc-lh-12);
-    font-weight: var(--sc-graisse-normale);
-    color: var(--sc-encre-tertiaire);
+  // étiquettes de protocole : même composant partout, couleurs adaptées au fond sombre
+  .protocoles {
+    display: inline-flex;
+    gap: var(--sc-e-4);
+  }
+
+  .sc-etiquette {
+    border-color: var(--sc-barre-filet);
+    color: var(--sc-barre-secondaire);
   }
 }
 
@@ -136,7 +144,7 @@
   font-size: var(--sc-t-12);
   line-height: var(--sc-lh-12);
   font-weight: var(--sc-graisse-forte);
-  color: var(--sc-encre-tertiaire);
+  color: var(--sc-barre-secondaire);
 }
 
 .pied {
@@ -144,7 +152,7 @@
   padding: var(--sc-e-16) var(--sc-e-24) var(--sc-e-24);
   font-size: var(--sc-t-12);
   line-height: var(--sc-lh-12);
-  color: var(--sc-encre-tertiaire);
+  color: var(--sc-barre-secondaire);
 }
 
 // ===================== Zone principale =====================
@@ -231,8 +239,8 @@
 }
 
 .marque-compacte {
-  font-size: var(--sc-t-16);
-  line-height: var(--sc-lh-16);
+  font-size: var(--sc-t-15);
+  line-height: var(--sc-lh-15);
   font-weight: var(--sc-graisse-forte);
   color: var(--sc-encre);
   text-decoration: none;
@@ -252,8 +260,7 @@
     inset: 0 auto 0 0;
     width: var(--sc-largeur-barre-laterale);
     height: auto;
-    background: var(--sc-surface);
-    border-right: var(--sc-trait) solid var(--sc-bordure);
+    background: var(--sc-barre-fond);
     transform: translateX(-100%);
     visibility: hidden;
     transition: transform var(--sc-duree-longue) var(--sc-courbe), visibility 0s linear var(--sc-duree-longue);
@@ -280,8 +287,7 @@
   }
 
   .libelle-court,
-  .separateur,
-  .utilisateur .role {
+  .separateur {
     display: none;
   }
 }

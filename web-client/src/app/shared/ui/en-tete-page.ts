@@ -8,8 +8,10 @@ export interface ElementFil {
 }
 
 /**
- * En-tête commun d'un écran : fil d'Ariane, titre, sous-titre facultatif, actions alignées à droite
+ * En-tête commun d'un écran : bandeau léger sous la barre du haut (surface blanche, filet en bas), sur toute la
+ * largeur, contenu limité à 1280 px. Fil d'Ariane, titre (28 px), description facultative, actions à droite
  * (contenu projeté [actions]). Le reste du contenu projeté s'affiche sous le titre (ex. : champs du dossier patient).
+ * À placer AVANT le conteneur .sc-page de l'écran.
  */
 @Component({
   selector: 'app-en-tete-page',
@@ -34,7 +36,7 @@ export interface ElementFil {
       <div class="ligne-titre">
         <div class="titres">
           <h1>{{ titre() }}</h1>
-          @if (sousTitre()) { <p class="sous-titre">{{ sousTitre() }}</p> }
+          @if (sousTitre()) { <p class="sous-titre sc-coupure">{{ sousTitre() }}</p> }
         </div>
         <div class="actions"><ng-content select="[actions]" /></div>
       </div>
@@ -42,7 +44,20 @@ export interface ElementFil {
     </header>
   `,
   styles: `
-    .en-tete { display: flex; flex-direction: column; gap: var(--sc-e-8); }
+    :host {
+      display: block;
+      background: var(--sc-surface);
+      border-bottom: var(--sc-trait) solid var(--sc-bordure);
+    }
+    .en-tete {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sc-e-8);
+      max-width: var(--sc-largeur-contenu);
+      margin: 0 auto;
+      padding: var(--sc-e-24) var(--sc-e-32);
+      box-sizing: border-box;
+    }
     .fil {
       display: flex;
       flex-wrap: wrap;
@@ -65,18 +80,21 @@ export interface ElementFil {
       justify-content: space-between;
       gap: var(--sc-e-16);
     }
-    .titres { min-width: 0; display: flex; flex-direction: column; gap: var(--sc-e-4); }
+    .titres { min-width: 0; flex: 1 1 320px; display: flex; flex-direction: column; gap: var(--sc-e-8); }
     h1 {
       margin: 0;
-      font-size: var(--sc-t-24);
-      line-height: var(--sc-lh-24);
+      font-size: var(--sc-t-28);
+      line-height: var(--sc-lh-28);
       font-weight: var(--sc-graisse-forte);
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: var(--sc-encre);
     }
-    .sous-titre { margin: 0; max-width: 72ch; color: var(--sc-encre-secondaire); }
+    .sous-titre { margin: 0; max-width: 80ch; color: var(--sc-encre-secondaire); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-e-12); }
     .actions:empty { display: none; }
+    @media (max-width: 900px) {
+      .en-tete { padding: var(--sc-e-16); }
+    }
   `,
 })
 export class EnTetePage {

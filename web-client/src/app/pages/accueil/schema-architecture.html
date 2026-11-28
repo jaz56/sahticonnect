@@ -1,0 +1,78 @@
+<figure class="schema">
+  <svg viewBox="0 0 960 470" role="img" aria-labelledby="schema-titre schema-desc">
+    <title id="schema-titre">Architecture de SahtiConnect</title>
+    <desc id="schema-desc">
+      Le client web Angular appelle uniquement l'API Gateway, qui vérifie le jeton Keycloak et relaie vers quatre services :
+      portail-patient en REST, dashboard-medical en GraphQL, orchestrateur en REST et SSE, dossier-cnam en SOAP.
+      Le dashboard et l'orchestrateur appellent telemetrie en gRPC ; les capteurs envoient leurs mesures à telemetrie en gRPC.
+    </desc>
+    <defs>
+      <marker id="fleche" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0 0 L8 4 L0 8 z" class="pointe" />
+      </marker>
+    </defs>
+
+    <!-- client web -->
+    <g class="boite">
+      <rect x="360" y="8" width="240" height="56" rx="6" />
+      <text x="480" y="32" class="nom">client web</text>
+      <text x="480" y="52" class="detail">Angular :4200</text>
+    </g>
+    <line x1="480" y1="64" x2="480" y2="116" class="lien" marker-end="url(#fleche)" />
+    <text x="492" y="96" class="legende" text-anchor="start">HTTPS, WebSocket, SSE</text>
+
+    <!-- gateway : seul élément en accent -->
+    <g class="boite gateway">
+      <rect x="230" y="120" width="500" height="64" rx="6" />
+      <text x="480" y="146" class="nom">api-gateway :8080</text>
+      <text x="480" y="168" class="detail">point d'entrée unique, jeton JWT, CORS, corrélation</text>
+    </g>
+
+    <!-- keycloak -->
+    <g class="boite">
+      <rect x="790" y="128" width="170" height="48" rx="6" />
+      <text x="875" y="150" class="nom">keycloak :8180</text>
+      <text x="875" y="168" class="detail">OIDC, clés JWKS</text>
+    </g>
+    <line x1="730" y1="152" x2="788" y2="152" class="lien" marker-end="url(#fleche)" />
+
+    <!-- services derrière la gateway -->
+    @for (s of services; track s.nom) {
+      <path [attr.d]="'M480 184 V214 H' + (s.x + 105) + ' V256'" class="lien" marker-end="url(#fleche)" />
+      <text [attr.x]="s.x + 113" y="244" class="legende" text-anchor="start">{{ s.route }}</text>
+      <g class="boite">
+        <rect [attr.x]="s.x" y="260" width="210" height="64" rx="6" />
+        <text [attr.x]="s.x + 105" y="286" class="nom">{{ s.nom }}</text>
+        <text [attr.x]="s.x + 105" y="308" class="detail">{{ s.protocole }} {{ s.port }}</text>
+      </g>
+    }
+
+    <!-- gRPC interne : dashboard et orchestrateur → telemetrie ← capteurs -->
+    <path d="M355 324 V392 H373" class="lien" marker-end="url(#fleche)" />
+    <path d="M605 324 V372 H587" class="lien" marker-end="url(#fleche)" />
+    <path d="M750 410 H589" class="lien" marker-end="url(#fleche)" />
+    <text x="365" y="346" class="legende" text-anchor="start">gRPC</text>
+    <text x="615" y="346" class="legende" text-anchor="start">gRPC, flux d'alertes</text>
+    <text x="760" y="400" class="legende" text-anchor="start">gRPC, flux de mesures</text>
+    <g class="boite">
+      <rect x="375" y="356" width="210" height="76" rx="6" />
+      <text x="480" y="382" class="nom">telemetrie</text>
+      <text x="480" y="402" class="detail">gRPC :9090, seuils, alertes</text>
+      <text x="480" y="420" class="detail">non exposé au navigateur</text>
+    </g>
+    <g class="boite">
+      <rect x="750" y="418" width="210" height="44" rx="6" />
+      <text x="855" y="445" class="nom">capteurs (Python)</text>
+    </g>
+  </svg>
+
+  <!-- écran étroit : la même information, en liste -->
+  <dl class="liste">
+    <div><dt class="sc-mono">client web</dt><dd>Angular, port 4200 ; parle seulement à la gateway (HTTPS, WebSocket, SSE)</dd></div>
+    <div class="gateway"><dt class="sc-mono">api-gateway</dt><dd>Port 8080 ; point d'entrée unique, vérifie le jeton Keycloak (port 8180)</dd></div>
+    @for (s of services; track s.nom) {
+      <div><dt class="sc-mono">{{ s.nom }}</dt><dd>{{ s.protocole }}, port {{ s.port.slice(1) }}, route <span class="sc-mono sc-coupure">{{ s.route }}</span></dd></div>
+    }
+    <div><dt class="sc-mono">telemetrie</dt><dd>gRPC, port 9090, interne : mesures des capteurs, seuils, alertes</dd></div>
+  </dl>
+</figure>

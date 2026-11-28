@@ -1,6 +1,6 @@
-// Thème Material 3 surchargé : les composants Material (boutons, champs, sélecteurs, pagination, menus…) lisent
-// les variables --mat-sys-*, que l'on fait pointer vers les tokens SahtiConnect. Aucun bouton en pilule
-// (coins « full » ramenés à 6 px), pas d'ombre sauf pour ce qui flotte.
+// Thème Material 3 personnalisé (ce qui ôte l'aspect « template ») : variables --mat-sys-* pointées vers les tokens,
+// puis chaque composant utilisé réglé un par un (champs, boutons, onglets, bascules, menus, dialogues, snackbars…).
+// Règles : coins de 6 px (4 px pour les petits éléments), bordures de 1 px, ombres seulement pour ce qui flotte.
 @use '@angular/material' as mat;
 
 html {
@@ -44,6 +44,7 @@ html {
   --mat-sys-outline-variant: var(--sc-bordure);
   --mat-sys-inverse-surface: var(--sc-encre);
   --mat-sys-inverse-on-surface: var(--sc-surface);
+  --mat-sys-inverse-primary: var(--sc-accent-clair);
 
   // ---------- Formes ----------
   --mat-sys-corner-extra-small: var(--sc-rayon-badge);
@@ -53,26 +54,152 @@ html {
   --mat-sys-corner-extra-large: var(--sc-rayon);
   --mat-sys-corner-full: var(--sc-rayon);
 
-  // ---------- Ombres : seulement ce qui flotte (menus, listes déroulantes, dialogues, infobulles) ----------
+  // ---------- Ombres : seulement ce qui flotte (menus, listes déroulantes, dialogues) ----------
   --mat-sys-level1: none;
   --mat-sys-level2: var(--sc-ombre-flottante);
   --mat-sys-level3: var(--sc-ombre-flottante);
   --mat-sys-level4: var(--sc-ombre-flottante);
   --mat-sys-level5: var(--sc-ombre-flottante);
 
-  // ---------- Composants ----------
+  // ---------- Champs : 40 px, bordure de 1 px, libellé AU-DESSUS (composant app-champ, pas de libellé flottant) ----------
+  @include mat.form-field-density(-4);
+  @include mat.select-density(-4);
+  @include mat.form-field-overrides((
+    outlined-outline-color: var(--sc-bordure-forte),
+    outlined-hover-outline-color: var(--sc-encre-secondaire),
+    outlined-focus-outline-color: var(--sc-accent),
+    outlined-outline-width: 1px,
+    outlined-focus-outline-width: 1px,
+    outlined-container-shape: var(--sc-rayon),
+    container-text-font: var(--sc-police),
+    container-text-size: var(--sc-t-14),
+    container-text-line-height: var(--sc-lh-14),
+    subscript-text-font: var(--sc-police),
+    subscript-text-size: var(--sc-t-12),
+    subscript-text-line-height: var(--sc-lh-12),
+    outlined-input-text-placeholder-color: var(--sc-encre-tertiaire),
+    error-text-color: var(--sc-critique),
+    outlined-error-outline-color: var(--sc-critique),
+    outlined-error-hover-outline-color: var(--sc-critique),
+    outlined-error-focus-outline-color: var(--sc-critique),
+  ));
+  @include mat.select-overrides((
+    trigger-text-font: var(--sc-police),
+    trigger-text-size: var(--sc-t-14),
+    panel-background-color: var(--sc-surface),
+    enabled-arrow-color: var(--sc-encre-secondaire),
+  ));
+  @include mat.option-overrides((
+    label-text-size: var(--sc-t-14),
+    selected-state-layer-color: var(--sc-accent-pale),
+    selected-state-label-text-color: var(--sc-encre),
+  ));
+
+  // ---------- Boutons : 36 px, rayon 6, sans ombre ; plein (primaire), bordure (secondaire), texte (tertiaire) ----------
   @include mat.button-overrides((
+    filled-container-height: var(--sc-bouton-hauteur),
+    outlined-container-height: var(--sc-bouton-hauteur),
+    text-container-height: var(--sc-bouton-hauteur),
+    protected-container-height: var(--sc-bouton-hauteur),
     filled-container-shape: var(--sc-rayon),
     outlined-container-shape: var(--sc-rayon),
     text-container-shape: var(--sc-rayon),
+    protected-container-shape: var(--sc-rayon),
     outlined-outline-color: var(--sc-bordure-forte),
+    outlined-label-text-color: var(--sc-encre),
+    filled-horizontal-padding: 16px,
+    outlined-horizontal-padding: 16px,
+    text-horizontal-padding: 12px,
+    filled-label-text-weight: 600,
+    outlined-label-text-weight: 600,
+    text-label-text-weight: 600,
+    filled-label-text-tracking: 0,
+    outlined-label-text-tracking: 0,
+    text-label-text-tracking: 0,
+    protected-container-elevation-shadow: none,
+  ));
+
+  // ---------- Bascules : contrôle segmenté sobre ----------
+  @include mat.button-toggle-overrides((
+    shape: var(--sc-rayon),
+    height: var(--sc-bouton-hauteur),
+    divider-color: var(--sc-bordure-forte),
+    selected-state-background-color: var(--sc-accent-pale),
+    selected-state-text-color: var(--sc-accent),
+    text-color: var(--sc-encre-secondaire),
+    label-text-size: var(--sc-t-14),
+    label-text-weight: 500,
+  ));
+
+  // ---------- Onglets : soulignés, compacts, alignés à gauche ----------
+  @include mat.tabs-overrides((
+    active-indicator-color: var(--sc-accent),
+    active-focus-indicator-color: var(--sc-accent),
+    active-hover-indicator-color: var(--sc-accent),
+    active-indicator-height: 2px,
+    divider-color: var(--sc-bordure),
+    divider-height: 1px,
+    container-height: 40px,
+    label-text-font: var(--sc-police),
+    label-text-size: var(--sc-t-14),
+    label-text-weight: 600,
+    label-text-tracking: 0,
+    active-label-text-color: var(--sc-encre),
+    active-focus-label-text-color: var(--sc-encre),
+    active-hover-label-text-color: var(--sc-encre),
+    inactive-label-text-color: var(--sc-encre-secondaire),
+    inactive-hover-label-text-color: var(--sc-encre),
+    inactive-focus-label-text-color: var(--sc-encre),
+  ));
+
+  // ---------- Tableaux, pagination ----------
+  @include mat.table-overrides((
+    background-color: transparent,
+    row-item-outline-color: var(--sc-bordure),
+    header-headline-color: var(--sc-encre-secondaire),
+    row-item-label-text-font: var(--sc-police),
+    header-headline-font: var(--sc-police),
   ));
   @include mat.paginator-overrides((
     container-text-font: var(--sc-police-mono),
     container-background-color: transparent,
   ));
+
+  // ---------- Ce qui flotte : menus, dialogues, infobulles, snackbars ----------
+  @include mat.menu-overrides((
+    container-shape: var(--sc-rayon),
+    container-color: var(--sc-surface),
+    item-label-text-size: var(--sc-t-14),
+  ));
+  @include mat.dialog-overrides((
+    container-shape: var(--sc-rayon),
+    container-color: var(--sc-surface),
+    subhead-size: var(--sc-t-20),
+    subhead-weight: 600,
+    supporting-text-size: var(--sc-t-14),
+  ));
   @include mat.tooltip-overrides((
     container-color: var(--sc-encre),
     supporting-text-color: var(--sc-surface),
+    container-shape: var(--sc-rayon-badge),
+    supporting-text-size: var(--sc-t-12),
+  ));
+  @include mat.snack-bar-overrides((
+    container-color: var(--sc-encre),
+    supporting-text-color: var(--sc-surface),
+    container-shape: var(--sc-rayon),
+    button-color: var(--sc-accent-clair),
+  ));
+
+  // ---------- Cartes (écrans restants), puces, barre de progression ----------
+  @include mat.card-overrides((
+    outlined-container-shape: var(--sc-rayon),
+    outlined-outline-color: var(--sc-bordure),
+    title-text-size: var(--sc-t-15),
+    title-text-weight: 600,
+    subtitle-text-size: var(--sc-t-12),
+  ));
+  @include mat.chips-overrides((
+    container-shape-radius: var(--sc-rayon-badge),
   ));
 }

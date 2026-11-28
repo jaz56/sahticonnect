@@ -58,6 +58,7 @@ export async function simulerAlerte(page: Page, patient: string, niveau: 'CRITIQ
   await page.getByTestId('simuler-alerte').click();
   const resultat = page.getByTestId('workflow-cree');
   await expect(resultat).toBeVisible();
-  const ids = await resultat.locator('.mono').allTextContents();
-  return { workflowId: ids[0].trim(), alerteId: ids[1].trim() };
+  const workflowId = (await resultat.getByTestId('workflow-id').textContent())!.trim();
+  const alerteId = (await resultat.getByTestId('alerte-id').textContent())!.trim();
+  return { workflowId, alerteId };
 }

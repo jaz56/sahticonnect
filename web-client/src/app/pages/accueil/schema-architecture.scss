@@ -1,0 +1,95 @@
+.schema {
+  margin: 0;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--sc-police-mono);
+}
+
+.boite rect {
+  fill: var(--sc-surface);
+  stroke: var(--sc-bordure-forte);
+  stroke-width: 1;
+}
+
+.boite.gateway rect {
+  fill: var(--sc-accent-pale);
+  stroke: var(--sc-accent);
+  stroke-width: 1.5;
+}
+
+.nom {
+  font-size: 14px;
+  font-weight: 500;
+  fill: var(--sc-encre);
+  text-anchor: middle;
+}
+
+.gateway .nom {
+  fill: var(--sc-accent);
+}
+
+.detail {
+  font-size: 12px;
+  fill: var(--sc-encre-secondaire);
+  text-anchor: middle;
+}
+
+.legende {
+  font-size: 12px;
+  fill: var(--sc-encre-tertiaire);
+}
+
+.lien {
+  fill: none;
+  stroke: var(--sc-encre-tertiaire);
+  stroke-width: 1;
+}
+
+.pointe {
+  fill: var(--sc-encre-tertiaire);
+}
+
+// ---------- écran étroit : liste ----------
+.liste {
+  display: none;
+  margin: 0;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sc-e-4);
+    padding: var(--sc-e-12) 0 var(--sc-e-12) var(--sc-e-12);
+    border-left: 2px solid var(--sc-bordure);
+  }
+
+  div + div {
+    margin-top: var(--sc-e-8);
+  }
+
+  .gateway {
+    border-left-color: var(--sc-accent);
+  }
+
+  dt {
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--sc-encre-secondaire);
+  }
+}
+
+@media (max-width: 720px) {
+  svg {
+    display: none;
+  }
+
+  .liste {
+    display: block;
+  }
+}
