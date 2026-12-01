@@ -28,7 +28,8 @@
 // Grille de formulaire : les champs ne peuvent pas se toucher (16 px entre colonnes, 20 px entre lignes)
 .sc-form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  // auto-fill : un champ seul sur sa ligne garde la largeur d'une colonne (il ne s'étire pas sur toute la ligne)
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 20px var(--sc-e-16);
   align-items: start;
   min-width: 0;

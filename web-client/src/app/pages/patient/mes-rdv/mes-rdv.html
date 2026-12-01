@@ -24,7 +24,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (r of rendezVous(); track r.id) {
+            @for (r of rendezVousVisibles(); track r.id) {
               <tr [attr.data-rdv]="r.id" [attr.data-statut]="r.statut">
                 <td><app-valeur-mono [valeur]="r.debut | date: 'dd/MM/yyyy HH:mm'" /></td>
                 <td>{{ nomsMedecins().get(r.medecinId) ?? r.medecinId }}</td>
@@ -45,6 +45,13 @@
           </tbody>
         </table>
       </div>
+      @if (rendezVous().length > LIGNES) {
+        <div class="sc-actions">
+          <button mat-stroked-button type="button" (click)="tousLesRdv.set(!tousLesRdv())">
+            {{ tousLesRdv() ? 'Afficher les ' + LIGNES + ' premiers' : 'Voir tout (' + rendezVous().length + ')' }}
+          </button>
+        </div>
+      }
     }
   </app-bloc-section>
 

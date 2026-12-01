@@ -47,6 +47,19 @@ export default class Workflows {
   protected readonly workflows = signal<Workflow[]>([]);
   protected readonly selectionId = signal<string | null>(null);
   protected readonly selection = computed(() => this.workflows().find((w) => w.id === this.selectionId()) ?? null);
+
+  /** 25 lignes, puis « Voir tout » ; le workflow sélectionné reste toujours visible, même plus ancien. */
+  protected readonly LIGNES = 25;
+  protected readonly tousLesWorkflows = signal(false);
+  protected readonly workflowsVisibles = computed(() => {
+    const liste = this.workflows();
+    if (this.tousLesWorkflows() || liste.length <= this.LIGNES) {
+      return liste;
+    }
+    const debut = liste.slice(0, this.LIGNES);
+    const choisi = this.selection();
+    return choisi && !debut.includes(choisi) ? [...debut, choisi] : debut;
+  });
   protected readonly chargement = signal(false);
   protected readonly dernierEvenement = signal<Date | null>(null);
   protected readonly libelleEtape = (c?: string) => libelle(LIBELLES_ETAPES, c);

@@ -1,4 +1,4 @@
-﻿# SahtiConnect – Plateforme Smart Healthcare
+# SahtiConnect – Plateforme Smart Healthcare
 
 Projet individuel de *Service Oriented Computing* (3ING GINF, ENICarthage).
 
@@ -34,6 +34,7 @@ Le détail des comptes est dans [Utilisateurs de démo](#sécurité-bonus--keycl
 | **Bonus 1** | Saga d'escalade avec compensation (ÉLEVÉE puis CRITIQUE → RDV annulé, feuille annulée, fiche compensée) | [orchestrateur-service](orchestrateur-service/README.md) |
 | **Bonus 2** | Sécurité Keycloak : OIDC Authorization Code + PKCE, JWT vérifié par la gateway, rôles, contrôle d'appartenance | [Sécurité](#sécurité-bonus--keycloak-oidc-et-jwt) |
 | **Bonus 3** | Identifiant de corrélation dans tous les services (HTTP et gRPC), propagé sur chaque appel, même format de journal | [Suivre une requête](#suivre-une-requête-dans-tous-les-services-bonus) |
+| **Interface** | Système de design « dossier clinique » (tokens, Material 3 personnalisé, primitives de mise en page), thème Keycloak assorti, favicon, contrôle automatique de la mise en page | [README du client web](web-client/README.md#système-de-design) |
 | **Tests** | `mvnw verify` par service, Vitest, Playwright (12 tests contre la stack), scripts PowerShell par protocole | [Tester](#tester) |
 
 ## Contrats et captures
@@ -47,7 +48,8 @@ Les contrats de [`docs/`](docs/) sont la **source de vérité** : le code de cha
 | GraphQL | [`docs/graphql/dashboard-medical.graphqls`](docs/graphql/dashboard-medical.graphqls) |
 | gRPC | [`docs/proto/telemetrie.proto`](docs/proto/telemetrie.proto) |
 
-Captures du client web (régénérées par Playwright : `cd web-client; npx playwright test captures`) :
+Captures du client web (régénérées par Playwright : `cd web-client; npx playwright test captures`). Avant/après de la refonte
+visuelle, écran par écran : [`docs/captures/refonte/phase-b/`](docs/captures/refonte/phase-b/).
 
 | | | |
 |---|---|---|
@@ -320,6 +322,12 @@ les services internes ne sont joignables que par le réseau Docker et font confi
  portail-patient (contrôle d'appartenance : X-Patient-Id ≠ patient demandé → 403), dashboard, orchestrateur, CNAM
 ```
 
+**Page de connexion aux couleurs de l'application** : thème Keycloak `sahticonnect`
+([`docker/keycloak/themes/sahticonnect`](docker/keycloak/themes/sahticonnect/login/)), qui hérite de `keycloak.v2` et n'en change que
+l'apparence : fond encre avec un papier ECG en SVG, nom en capitales espacées, carte blanche à filet d'accent, bouton
+accent, police Source Sans 3 embarquée, textes en français. Activé par `"loginTheme": "sahticonnect"` dans le realm,
+monté en lecture seule par le compose.
+
 **Le piège de l'issuer** : dans le réseau Docker, la gateway joint Keycloak par `http://keycloak:8080`, le navigateur
 par `http://localhost:8180`. Le claim `iss` doit être le même pour tous : `KC_HOSTNAME=http://localhost:8180` fixe
 l'adresse publique, et la gateway télécharge les clés par l'adresse interne (`jwk-set-uri`) tout en exigeant l'issuer
@@ -493,6 +501,7 @@ jeton Keycloak avec le client `scripts` ([`docs/tests/jeton-keycloak.ps1`](docs/
 | Orchestrateur | [`docs/tests/orchestrateur/tester-orchestrateur.ps1`](docs/tests/orchestrateur/tester-orchestrateur.ps1) | Déclenchement manuel, suivi des étapes, idempotence, relance, erreurs |
 | Bout en bout | [`docs/tests/e2e/demo.ps1`](docs/tests/e2e/demo.ps1) | Capteur → telemetrie → orchestrateur → CNAM, portail, dashboard |
 | Client web | `cd web-client; npm test` | 40 tests unitaires (Vitest) : SOAP, intercepteurs (erreurs, jeton), gardes de rôle, SSE, fusion liste REST + flux SSE, pipe DT, fiche partielle, frise |
+| Client web | `cd web-client; npx playwright test mise-en-page` | Mise en page de TOUS les écrans des 3 rôles, à 1440 et 390 px : échoue si deux champs ou boutons voisins sont à moins de 12 px, si un champ et un bouton d'une même ligne ne sont pas alignés, si un élément interactif est à moins de 16 px du bord de son bloc, si un champ n'a pas de libellé au-dessus, si la page défile horizontalement ou si un texte déborde |
 | Client web | `cd web-client; npm run e2e` | Playwright contre la stack Docker, avec connexion Keycloak : ahmed prend un RDV ; ahmed bloqué sur l'écran médecin et sur le dossier d'un autre (403) ; alerte en direct chez dr.chaabane → FACTUREE chez admin ; saga chez admin |
 | Sécurité | `cd api-gateway; .\mvnw.cmd verify` | Matrice rôle × route, 401/403 (JSON et SOAP Fault), X-Patient-Id injecté et usurpation supprimée, jeton WebSocket, routes publiques |
 | Corrélation | `.\mvnw.cmd verify` (chaque service) | Filtre (en-tête repris, généré, refusé s'il est invalide ; MDC sur un autre thread), intercepteurs gRPC serveur et client, SOAP via l'exécuteur du dashboard, workflow de l'orchestrateur : même identifiant sur tous ses appels SOAP/REST/GraphQL (requête HTTP, puis alerte gRPC → WF-…) |

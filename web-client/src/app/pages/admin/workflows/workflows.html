@@ -49,7 +49,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (w of workflows(); track w.id) {
+              @for (w of workflowsVisibles(); track w.id) {
                 <tr class="sc-selectionnable" [class.sc-selectionne]="w.id === selectionId()" tabindex="0"
                     [attr.aria-selected]="w.id === selectionId()" [attr.data-workflow]="w.id" [attr.data-etat]="w.etat"
                     (click)="selectionId.set(w.id)" (keydown.enter)="selectionId.set(w.id)" (keydown.space)="$event.preventDefault(); selectionId.set(w.id)">
@@ -59,12 +59,19 @@
                   <td>
                     @if (w.enCours) { <app-badge-niveau valeur="EN_COURS" /> } @else { <app-badge-niveau [valeur]="w.etat" /> }
                   </td>
-                  <td><app-valeur-mono [valeur]="w.dateCreation | date: 'dd/MM HH:mm:ss'" /></td>
+                  <td><app-valeur-mono [valeur]="w.dateCreation | date: 'dd/MM HH:mm'" /></td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        @if (workflows().length > LIGNES) {
+          <div class="sc-actions">
+            <button mat-stroked-button type="button" (click)="tousLesWorkflows.set(!tousLesWorkflows())">
+              {{ tousLesWorkflows() ? 'Afficher les ' + LIGNES + ' plus récents' : 'Voir tout (' + workflows().length + ')' }}
+            </button>
+          </div>
+        }
       } @else {
         <app-etat-vide message="Aucun workflow pour ces filtres."
                        detail="Changez de patient ou d'état, ou déclenchez une alerte depuis l'accueil." />

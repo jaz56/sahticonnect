@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { CompteDemo, declencherAlerteApi, prochainJourOuvre, seConnecter } from './outils';
+import { CompteDemo, choisirOption, declencherAlerteApi, prochainJourOuvre, seConnecter } from './outils';
 
 /**
  * Captures avant/après de la refonte, phase B : TOUS les écrans, 1440 × 900, page entière (docs/captures/refonte/phase-b/).
@@ -43,9 +43,12 @@ const ECRANS: Ecran[] = [
   { nom: 'patient-profil', compte: 'ahmed', ouvrir: async (p) => { await p.goto('/patient/profil'); } },
   {
     nom: 'patient-prise-rdv', compte: 'ahmed', ouvrir: async (p) => {
+      // les 4 étapes remplies : médecin, date, premier créneau libre (récapitulatif visible)
       await p.goto('/patient/prendre-rdv');
+      await choisirOption(p, 'choix-medecin', /Dr /);
       await p.getByTestId('choix-date').fill(prochainJourOuvre(3));
       await p.getByTestId('choix-date').press('Tab');
+      await p.getByTestId('creneaux').getByRole('option').first().click();
     },
   },
   { nom: 'patient-rdv', compte: 'ahmed', ouvrir: async (p) => { await p.goto('/patient/rdv'); } },

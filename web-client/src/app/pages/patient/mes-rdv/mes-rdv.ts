@@ -34,6 +34,10 @@ export default class MesRdv {
 
   protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Rendez-vous' }];
   protected readonly rendezVous = signal<RendezVous[]>([]);
+  /** 10 lignes, puis « Voir tout ». */
+  protected readonly LIGNES = 10;
+  protected readonly tousLesRdv = signal(false);
+  protected readonly rendezVousVisibles = computed(() => (this.tousLesRdv() ? this.rendezVous() : this.rendezVous().slice(0, this.LIGNES)));
   protected readonly chargement = signal(false);
   private readonly medecins = toSignal(this.portail.listerMedecins({}), { initialValue: [] as Medecin[] });
   protected readonly nomsMedecins = computed(

@@ -134,25 +134,26 @@ npm run e2e                # connexion par la vraie page Keycloak, puis : ahmed 
 npm run captures           # régénère docs/captures/
 ```
 
-## Système de design (refonte visuelle, phase A)
+## Système de design
 
 Direction « dossier clinique » : sobre, dense, lisible, inspirée des logiciels hospitaliers et des moniteurs de constantes.
+La page de connexion Keycloak porte la même identité (thème `docker/keycloak/themes/sahticonnect`).
 
 | Élément | Où | Contenu |
 |---|---|---|
-| Tokens | `src/styles/_tokens.scss` | Couleurs (un seul accent `#0F5C63`, gravité réservée aux niveaux), polices, échelle de 6 tailles, grille de 8 px, rayons, durées |
-| Thème Material 3 | `src/styles/_theme.scss` | Variables `--mat-sys-*` pointées vers les tokens, coins de 6 px (pas de pilule), ombres réservées à ce qui flotte |
-| Base et composants | `src/styles/_base.scss`, `_composants.scss` | Monospace à chiffres tabulaires (`.sc-mono`), focus visible, tableau de données (lignes de 48 px, petites capitales) |
-| Composants | `src/app/shared/ui/` | `en-tete-page`, `bloc-section`, `badge-niveau`, `valeur-mono`, `moniteur-constante`, `etat-vide`, `etat-erreur`, puce « Service indisponible » |
-| Démonstration | `/design` (`ng serve` seulement) | Couleurs avec contrastes mesurés, typographie, espacements, formes, tous les composants |
+| Tokens | `src/styles/_tokens.scss` | Couleurs (encre `#13212B` pour la barre latérale, un seul accent `#0F5C63`, gravité réservée aux niveaux), polices, 6 tailles (12, 14, 15, 20, 28, 32), grille de 8 px, rayons, hauteurs (champ 40 px, bouton 36 px) |
+| Thème Material 3 | `src/styles/_theme.scss` | Champs, boutons, onglets, bascules, interrupteur, menus, dialogues, infobulles, toasts réglés un par un : coins de 6 px, ombres réservées à ce qui flotte, désactivé lisible (AA) |
+| Mise en page | `src/styles/_composants.scss` | Primitives `sc-stack`, `sc-cluster` (`--champs` : champ + bouton alignés en bas), `sc-form-grid` (16 / 20 px), `sc-actions` (24 px au-dessus) ; filet de sécurité : 12 px entre deux contrôles voisins même hors primitives |
+| Composants | `src/app/shared/ui/` | `en-tete-page` (bandeau, fil d'Ariane, ligne technique), `bloc-section` (filet d'accent pour le bloc principal), `champ` (libellé AU-DESSUS), `badge-niveau`, `valeur-mono`, `moniteur-constante`, `etat-vide`, `etat-erreur`, `ligne-technique`, pipe `libelleCode` |
+| Icônes, titres | `public/`, `core/titre.strategy.ts` | Favicon SVG (tracé de pouls) + PNG 32/192/512, apple-touch-icon, ICO, manifest, générés depuis le SVG par `node scripts/generer-icones.mjs` ; onglets « Fiche patient · SahtiConnect » |
+| Démonstration | `/design` (`ng serve` seulement) | Couleurs avec contrastes mesurés, typographie, espacements, formes, composants |
 
 Polices hébergées avec l'application (paquets `@fontsource`, aucune requête vers un service externe) : **Source Sans 3**
-pour l'interface (alternative proposée : Atkinson Hyperlegible Next, une ligne à changer dans les tokens), **IBM Plex Mono**
-pour tous les chiffres et identifiants, **Material Symbols Outlined** (graisse 300, 20 px) pour les icônes.
+pour l'interface, **IBM Plex Mono** pour tous les chiffres et identifiants, **Material Symbols Outlined** pour les icônes.
 
-Phase A : structure de l'application (barre latérale, barre du haut), **fiche patient** et **workflows** refaits ; les autres
-écrans héritent des tokens et du thème mais gardent leur mise en page (phase B après validation du style).
-Captures avant/après : [`docs/captures/refonte/`](../docs/captures/refonte/).
+**Contrôle automatique** : `npx playwright test mise-en-page` parcourt tous les écrans des 3 rôles à 1440 et 390 px et
+échoue au premier défaut d'espacement, d'alignement, de libellé, de défilement horizontal ou de débordement
+(rapport complet : `test-results/mise-en-page/`). Captures avant/après : [`docs/captures/refonte/`](../docs/captures/refonte/).
 ## Choix techniques
 
 - **Angular 22.3** (dernière version stable) : composants standalone, signals, détection des changements sans zone.js

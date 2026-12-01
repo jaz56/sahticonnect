@@ -24,7 +24,7 @@ import { Component, input } from '@angular/core';
       font-weight: var(--sc-graisse-forte);
       color: var(--sc-encre);
     }
-    .facultatif { font-weight: var(--sc-graisse-normale); color: var(--sc-encre-secondaire); }
+    .facultatif { margin-left: var(--sc-e-4); font-weight: var(--sc-graisse-normale); color: var(--sc-encre-secondaire); }
   `,
 })
 export class Champ {
