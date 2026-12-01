@@ -18,7 +18,8 @@ import {
   ResultatSoap,
   VerifierDroitsCnamReponse,
 } from '../../../core/cnam/cnam.types';
-import { formaterXml, lireActes } from '../../../core/cnam/xml';
+import { colorerXml, formaterXml, lireActes } from '../../../core/cnam/xml';
+import { NotificationService } from '../../../core/notification.service';
 import { PATIENTS, SessionService } from '../../../core/session.service';
 import { dateIso } from '../../../core/dates';
 import { DtPipe } from '../../../core/dt.pipe';
@@ -44,6 +45,16 @@ export default class Cnam {
   protected readonly lettresCles: LettreCle[] = ['C', 'CS', 'V', 'K', 'B', 'Z'];
   protected readonly filieres: Filiere[] = ['PUBLIQUE', 'PRIVEE', 'REMBOURSEMENT'];
   protected readonly formaterXml = formaterXml;
+  protected readonly colorerXml = colorerXml;
+  private readonly notifications = inject(NotificationService);
+
+  /** Copie le XML affiché (indenté) dans le presse-papiers. */
+  protected copier(xml: string): void {
+    navigator.clipboard?.writeText(xml).then(
+      () => this.notifications.succes('XML copié dans le presse-papiers'),
+      () => undefined,
+    );
+  }
   protected readonly envoi = signal<Operation | null>(null);
   protected readonly fil: ElementFil[] = [{ libelle: 'Administration' }, { libelle: 'CNAM (SOAP)' }];
 

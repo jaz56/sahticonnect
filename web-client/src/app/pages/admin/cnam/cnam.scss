@@ -56,6 +56,26 @@
   }
 }
 
+// XML échangé : bouton « Copier » en haut à droite du bloc (16 px des bords), coloration légère
+.xml-bloc {
+  position: relative;
+
+  .copier {
+    position: absolute;
+    top: var(--sc-e-16);
+    right: var(--sc-e-16);
+    --mat-button-outlined-container-height: 32px;
+    background: var(--sc-surface);
+  }
+
+  .xml-echange {
+    padding-right: 96px;   // le texte ne passe pas sous le bouton
+  }
+}
+
+:host ::ng-deep .xml-balise { color: var(--sc-accent); }
+:host ::ng-deep .xml-attribut { color: var(--sc-encre-secondaire); }
+
 // XML échangé : bloc de code sobre, retour à la ligne (jamais de défilement horizontal)
 .xml-echange {
   margin: 0;

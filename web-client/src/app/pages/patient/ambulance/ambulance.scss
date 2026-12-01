@@ -1,24 +1,58 @@
+// Frise horizontale des étapes : nœud + libellé ; étapes atteintes en accent, étape courante cerclée
 .etapes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: var(--sc-e-12);
+  margin: 0;
   padding: 0;
+  list-style: none;
 
   li {
-    padding: 6px 14px;
-    border-radius: 16px;
-    background: var(--sahti-neutre-fond);
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-large);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sc-e-8);
+    padding-top: var(--sc-e-4);
+    border-top: 2px solid var(--sc-bordure);
+    color: var(--sc-encre-secondaire);
   }
 
   li.atteinte {
-    background: var(--sahti-faible-fond);
-    color: var(--sahti-faible);
+    border-top-color: var(--sc-accent);
+    color: var(--sc-encre);
   }
 
-  li.courante {
-    outline: 2px solid var(--sahti-faible);
+  .noeud {
+    position: absolute;
+    top: -7px;
+    left: 0;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--sc-bordure-forte);
+    background: var(--sc-surface);
   }
+
+  li.atteinte .noeud {
+    border-color: var(--sc-accent);
+    background: var(--sc-accent);
+  }
+
+  li[aria-current] .noeud {
+    box-shadow: 0 0 0 3px var(--sc-accent-pale);
+  }
+
+  li[aria-current] .nom {
+    font-weight: var(--sc-graisse-forte);
+  }
+
+  .nom {
+    padding-top: var(--sc-e-12);
+  }
+}
+
+.motif,
+.rafraichi {
+  margin: 0;
 }

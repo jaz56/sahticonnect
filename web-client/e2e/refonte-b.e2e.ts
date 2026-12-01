@@ -50,7 +50,15 @@ const ECRANS: Ecran[] = [
   },
   { nom: 'patient-rdv', compte: 'ahmed', ouvrir: async (p) => { await p.goto('/patient/rdv'); } },
   { nom: 'patient-ordonnances', compte: 'ahmed', ouvrir: async (p) => { await p.goto('/patient/ordonnances'); } },
-  { nom: 'patient-ambulance', compte: 'ahmed', ouvrir: async (p) => { await p.goto('/patient/ambulance'); } },
+  {
+    // mission de démonstration d'ahmed (données de test du portail) : le suivi s'affiche en entier
+    nom: 'patient-ambulance', compte: 'ahmed', ouvrir: async (p) => {
+      await p.goto('/patient/ambulance');
+      await p.getByTestId('id-mission').fill(process.env['REFONTE_MISSION'] ?? 'AMB-2026-900001');
+      await p.getByRole('button', { name: 'Suivre la mission' }).click();
+      await expect(p.getByTestId('mission')).toBeVisible();
+    },
+  },
   { nom: 'medecin-tableau-de-bord', compte: 'dr.chaabane', ouvrir: async (p) => { await p.goto('/medecin/tableau-de-bord'); } },
   { nom: 'medecin-fiche-patient', compte: 'dr.chaabane', ouvrir: async (p) => { await p.goto('/medecin/patients/PAT-0001'); await expect(p.getByTestId('couverture')).toBeVisible(); } },
   {

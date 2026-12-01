@@ -1,61 +1,89 @@
-<div class="page">
-  <h1>Tableau de bord</h1>
-  <p class="sous-titre">query patients(filtre: &#123; service, pathologie, niveauRisque &#125;) · GraphQL</p>
+<app-en-tete-page [fil]="fil" titre="Tableau de bord" [protocoles]="['GraphQL']"
+                  appel="query patients(filtre: { service, pathologie, niveauRisque }) : patients suivis et niveau de risque" />
 
-  <mat-card class="carte" appearance="outlined">
-    <mat-card-content class="ligne">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Service</mat-label>
-        <mat-select [value]="service()" (valueChange)="service.set($event)">
-          <mat-option [value]="null">Tous</mat-option>
-          @for (s of services; track s) { <mat-option [value]="s">{{ s }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Pathologie</mat-label>
-        <input matInput [(ngModel)]="pathologieSaisie" (keyup.enter)="pathologie.set(pathologieSaisie)"
-               (blur)="pathologie.set(pathologieSaisie)" placeholder="ex. BPCO" />
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Niveau de risque</mat-label>
-        <mat-select [value]="niveau()" (valueChange)="niveau.set($event)" data-testid="filtre-niveau">
-          <mat-option [value]="null">Tous</mat-option>
-          @for (n of niveaux; track n) { <mat-option [value]="n">{{ n }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
-    </mat-card-content>
-  </mat-card>
+<div class="sc-page">
+  <!-- ===================== Filtres : grille de formulaire, libellés au-dessus ===================== -->
+  <app-bloc-section titre="Filtres">
+    <div class="sc-form-grid">
+      <app-champ libelle="Service" pour="filtre-service">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-select id="filtre-service" [value]="service()" (valueChange)="service.set($event)" placeholder="Tous les services">
+            <mat-option [value]="null">Tous les services</mat-option>
+            @for (s of services; track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </app-champ>
+      <app-champ libelle="Pathologie" pour="filtre-pathologie">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input matInput id="filtre-pathologie" [(ngModel)]="pathologieSaisie" (keyup.enter)="pathologie.set(pathologieSaisie)"
+                 (blur)="pathologie.set(pathologieSaisie)" placeholder="ex. BPCO" />
+          <mat-hint>Entrée ou clic ailleurs pour filtrer</mat-hint>
+        </mat-form-field>
+      </app-champ>
+      <app-champ libelle="Niveau de risque" pour="filtre-niveau">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-select id="filtre-niveau" [value]="niveau()" (valueChange)="niveau.set($event)" data-testid="filtre-niveau" placeholder="Tous les niveaux">
+            <mat-option [value]="null">Tous les niveaux</mat-option>
+            @for (n of niveaux; track n) { <mat-option [value]="n">{{ n | libelleCode }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </app-champ>
+    </div>
+  </app-bloc-section>
 
-  @if (chargement()) { <mat-progress-bar mode="indeterminate" /> }
-  <mat-card class="carte" appearance="outlined">
-    <table mat-table [dataSource]="patients()" class="tableau" data-testid="liste-patients">
-      <ng-container matColumnDef="niveauRisque">
-        <th mat-header-cell *matHeaderCellDef>Risque</th>
-        <td mat-cell *matCellDef="let p"><app-pastille [valeur]="p.niveauRisque" /></td>
-      </ng-container>
-      <ng-container matColumnDef="patient">
-        <th mat-header-cell *matHeaderCellDef>Patient</th>
-        <td mat-cell *matCellDef="let p"><b>{{ p.prenom }} {{ p.nom }}</b> <span class="mono">{{ p.id }}</span></td>
-      </ng-container>
-      <ng-container matColumnDef="age">
-        <th mat-header-cell *matHeaderCellDef>Âge</th>
-        <td mat-cell *matCellDef="let p">{{ p.age }} ans</td>
-      </ng-container>
-      <ng-container matColumnDef="service">
-        <th mat-header-cell *matHeaderCellDef>Service</th>
-        <td mat-cell *matCellDef="let p">{{ p.service }}</td>
-      </ng-container>
-      <ng-container matColumnDef="pathologie">
-        <th mat-header-cell *matHeaderCellDef>Pathologie</th>
-        <td mat-cell *matCellDef="let p">{{ p.pathologie }}</td>
-      </ng-container>
-      <ng-container matColumnDef="medecinReferent">
-        <th mat-header-cell *matHeaderCellDef>Médecin référent</th>
-        <td mat-cell *matCellDef="let p">{{ p.medecinReferent }}</td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="colonnes"></tr>
-      <tr mat-row *matRowDef="let p; columns: colonnes" (click)="ouvrir(p.id)" [attr.data-patient]="p.id"></tr>
-    </table>
-    @if (!chargement() && patients().length === 0) { <p class="vide">Aucun patient pour ces filtres.</p> }
-  </mat-card>
+  @if (chargement()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Chargement des patients" /> }
+
+  <!-- ===================== Patients : répartition par niveau, puis tableau ===================== -->
+  <app-bloc-section titre="Patients suivis" [sousTitre]="patients().length + ' patient(s) pour ces filtres'" [accent]="true">
+    @if (patients().length > 0) {
+      <!-- bande de répartition : segments proportionnels, couleur seulement pour les niveaux anormaux, effectifs en légende -->
+      <div class="repartition">
+        <div class="bande" role="img" [attr.aria-label]="resumeRepartition()">
+          @for (r of repartition(); track r.niveau) {
+            @if (r.nombre > 0) { <span class="segment" [class]="'segment ' + r.niveau" [style.flex-grow]="r.nombre" [title]="(r.niveau | libelleCode) + ' : ' + r.nombre"></span> }
+          }
+        </div>
+        <ul class="legende">
+          @for (r of repartition(); track r.niveau) {
+            <li [class]="r.niveau"><span class="pastille-legende" aria-hidden="true"></span>{{ r.niveau | libelleCode }} <app-valeur-mono [valeur]="r.nombre" /></li>
+          }
+        </ul>
+      </div>
+
+      <div class="sc-tableau-conteneur">
+        <table class="sc-tableau" data-testid="liste-patients">
+          <thead>
+            <tr>
+              <th scope="col">Risque</th>
+              <th scope="col">Patient</th>
+              <th scope="col" class="sc-num">Âge</th>
+              <th scope="col">Service</th>
+              <th scope="col">Pathologie</th>
+              <th scope="col">Médecin référent</th>
+              <th scope="col"><span class="sc-masque">Ouvrir</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of patients(); track p.id) {
+              <tr class="sc-selectionnable ligne-patient" tabindex="0" [attr.data-patient]="p.id" (click)="ouvrir(p.id)"
+                  (keydown.enter)="ouvrir(p.id)" [attr.aria-label]="'Ouvrir la fiche de ' + p.prenom + ' ' + p.nom">
+                <td><app-badge-niveau [valeur]="p.niveauRisque" /></td>
+                <td>
+                  <span class="nom">{{ p.prenom }} {{ p.nom }}</span>
+                  <span class="identifiant sc-mono">{{ p.id }}</span>
+                </td>
+                <td class="sc-num"><app-valeur-mono [valeur]="p.age" unite="ans" /></td>
+                <td>{{ p.service }}</td>
+                <td>{{ p.pathologie }}</td>
+                <td>{{ p.medecinReferent }}</td>
+                <td class="sc-num chevron"><mat-icon aria-hidden="true">chevron_right</mat-icon></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!chargement()) {
+      <app-etat-vide message="Aucun patient pour ces filtres." detail="Élargissez le service ou le niveau de risque." />
+    }
+  </app-bloc-section>
 </div>

@@ -1,81 +1,123 @@
-<div class="page">
-  <h1>Prendre rendez-vous</h1>
-  <p class="sous-titre">GET /medecins → GET /creneaux → POST /rendez-vous · REST, pour {{ session.patient().nom }}</p>
+<app-en-tete-page [fil]="fil" titre="Prendre rendez-vous" [protocoles]="['REST']"
+                  appel="GET /api/portail/medecins, puis GET /creneaux?medecinId&date&type, puis POST /rendez-vous" />
 
-  <mat-card class="carte" appearance="outlined">
-    <mat-card-content>
-      <div class="grille">
-        <mat-form-field appearance="outline">
-          <mat-label>1. Médecin</mat-label>
-          <mat-select [value]="medecinId()" (valueChange)="choisirMedecin($event)" data-testid="choix-medecin">
+<div class="sc-page">
+  <!-- ===================== Avancement : 4 étapes ===================== -->
+  <ol class="etapes" aria-label="Étapes de la prise de rendez-vous">
+    @for (e of etapes; track e.numero) {
+      <li [class.faite]="e.numero < etapeCourante()" [attr.aria-current]="e.numero === etapeCourante() ? 'step' : null">
+        <span class="numero sc-mono" aria-hidden="true">{{ e.numero }}</span>
+        <span class="nom">{{ e.libelle }}</span>
+      </li>
+    }
+  </ol>
+
+  <!-- ===================== 1 Médecin et type ===================== -->
+  <app-bloc-section titre="1. Médecin et type de consultation" [sousTitre]="'Pour ' + session.patient().nom" [accent]="etapeCourante() === 1">
+    <div class="sc-form-grid">
+      <app-champ libelle="Médecin" pour="rdv-medecin">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-select id="rdv-medecin" [value]="medecinId()" (valueChange)="choisirMedecin($event)" data-testid="choix-medecin"
+                      placeholder="Choisir un médecin">
             @for (m of medecins(); track m.id) {
-              <mat-option [value]="m.id">Dr {{ m.prenom }} {{ m.nom }} · {{ m.specialite }}</mat-option>
+              <mat-option [value]="m.id">Dr {{ m.prenom }} {{ m.nom }}, {{ m.specialite }}</mat-option>
             }
           </mat-select>
-          @if (medecin(); as m) {
-            <mat-hint>{{ m.etablissement }} ({{ m.ville }}) · {{ m.tarifConsultation | dt }}</mat-hint>
-          }
+          @if (medecin(); as m) { <mat-hint>{{ m.etablissement }} ({{ m.ville }}), consultation {{ m.tarifConsultation | dt }}</mat-hint> }
         </mat-form-field>
+      </app-champ>
+      <app-champ libelle="Type de consultation" pour="rdv-type">
+        <mat-button-toggle-group id="rdv-type" [value]="type()" (change)="type.set($event.value); rechercher()" aria-label="Type de consultation" class="type">
+          <mat-button-toggle value="PRESENTIEL">Au cabinet</mat-button-toggle>
+          <mat-button-toggle value="TELECONSULTATION" [disabled]="medecin() && !medecin()!.teleconsultation">Téléconsultation</mat-button-toggle>
+        </mat-button-toggle-group>
+      </app-champ>
+    </div>
+  </app-bloc-section>
 
-        <mat-form-field appearance="outline">
-          <mat-label>2. Date</mat-label>
-          <input matInput [matDatepicker]="calendrier" [min]="aujourdhui" [value]="date()"
-                 (dateChange)="date.set($event.value); rechercher()" data-testid="choix-date" />
+  <!-- ===================== 2 Date ===================== -->
+  <app-bloc-section titre="2. Date" sousTitre="Les consultations ont lieu du lundi au samedi" [accent]="etapeCourante() === 2">
+    <div class="sc-form-grid">
+      <app-champ libelle="Date du rendez-vous" pour="rdv-date">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input matInput id="rdv-date" class="sc-mono" [matDatepicker]="calendrier" [min]="aujourdhui" [value]="date()"
+                 (dateChange)="date.set($event.value); rechercher()" data-testid="choix-date" placeholder="jj/mm/aaaa" />
           <mat-datepicker-toggle matIconSuffix [for]="calendrier" />
           <mat-datepicker #calendrier />
-          <mat-hint>jj/mm/aaaa</mat-hint>
+          <mat-hint>Format jj/mm/aaaa</mat-hint>
         </mat-form-field>
+      </app-champ>
+    </div>
+  </app-bloc-section>
 
-        <div>
-          <mat-button-toggle-group [value]="type()" (change)="type.set($event.value); rechercher()" aria-label="Type">
-            <mat-button-toggle value="PRESENTIEL">Présentiel</mat-button-toggle>
-            <mat-button-toggle value="TELECONSULTATION" [disabled]="medecin() && !medecin()!.teleconsultation">
-              Téléconsultation
-            </mat-button-toggle>
-          </mat-button-toggle-group>
-        </div>
-      </div>
-    </mat-card-content>
-  </mat-card>
+  @if (recherche()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Recherche des créneaux" /> }
 
-  @if (recherche()) { <mat-progress-bar mode="indeterminate" /> }
-
-  @if (creneaux(); as liste) {
-    <mat-card class="carte" appearance="outlined">
-      <mat-card-header>
-        <mat-card-title>3. Créneaux libres le {{ date() | date: 'dd/MM/yyyy' }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        @if (liste.length === 0) {
-          <p class="vide">Aucun créneau libre ce jour-là (dimanche ? journée complète ?).</p>
-        } @else {
-          <mat-chip-listbox aria-label="Créneaux" [value]="creneauId()" (change)="creneauId.set($event.value)" data-testid="creneaux">
-            @for (c of liste; track c.id) {
-              <mat-chip-option [value]="c.id">{{ c.debut | date: 'HH:mm' }}</mat-chip-option>
+  <!-- ===================== 3 Créneau : Matin / Après-midi ===================== -->
+  <app-bloc-section titre="3. Créneau" [sousTitre]="date() ? 'Créneaux libres le ' + (date() | date: 'EEEE dd/MM/yyyy') : 'Choisissez d\'abord un médecin et une date'"
+                    [accent]="etapeCourante() === 3">
+    @if (creneaux(); as liste) {
+      @if (liste.length === 0) {
+        <app-etat-vide message="Aucun créneau libre ce jour-là." detail="Essayez une autre date : le dimanche est fermé, certaines journées sont complètes." />
+      } @else {
+        <div class="creneaux" role="listbox" aria-label="Créneaux libres" data-testid="creneaux">
+          @for (groupe of groupes(); track groupe.libelle) {
+            @if (groupe.creneaux.length > 0) {
+              <div class="groupe" role="group" [attr.aria-label]="groupe.libelle">
+                <p class="sc-titre-section">{{ groupe.libelle }}</p>
+                <div class="sc-cluster">
+                  @for (c of groupe.creneaux; track c.id) {
+                    <button type="button" class="creneau sc-mono" role="option" [attr.aria-selected]="c.id === creneauId()"
+                            (click)="creneauId.set(c.id)">{{ c.debut | date: 'HH:mm' }}</button>
+                  }
+                </div>
+              </div>
             }
-          </mat-chip-listbox>
-          <mat-form-field appearance="outline" class="motif">
-            <mat-label>Motif (facultatif)</mat-label>
-            <input matInput [(ngModel)]="motif" />
-          </mat-form-field>
-        }
-      </mat-card-content>
-      <mat-card-actions>
-        <button mat-flat-button [disabled]="!creneauId() || reservation()" (click)="reserver()" data-testid="reserver">
-          <mat-icon>event_available</mat-icon> 4. Réserver
-        </button>
-      </mat-card-actions>
-    </mat-card>
-  }
+          }
+        </div>
+      }
+    } @else {
+      <app-etat-vide message="Les créneaux apparaissent ici une fois le médecin et la date choisis." />
+    }
+  </app-bloc-section>
+
+  <!-- ===================== 4 Confirmer : récapitulatif, motif ===================== -->
+  <app-bloc-section titre="4. Confirmer" [accent]="etapeCourante() === 4">
+    @if (creneauChoisi(); as c) {
+      <dl class="sc-champs recapitulatif">
+        <div><dt>Médecin</dt><dd>Dr {{ medecin()?.prenom }} {{ medecin()?.nom }}</dd></div>
+        <div><dt>Type</dt><dd>{{ type() === 'TELECONSULTATION' ? 'Téléconsultation' : 'Au cabinet' }}</dd></div>
+        <div><dt>Date</dt><dd><app-valeur-mono [valeur]="c.debut | date: 'dd/MM/yyyy'" /></dd></div>
+        <div><dt>Heure</dt><dd><app-valeur-mono [valeur]="(c.debut | date: 'HH:mm') + ' – ' + (c.fin | date: 'HH:mm')" /></dd></div>
+        <div><dt>Lieu</dt><dd>{{ medecin()?.etablissement }}</dd></div>
+        <div><dt>Tarif</dt><dd><app-valeur-mono [valeur]="medecin()?.tarifConsultation | dt" /></dd></div>
+      </dl>
+    } @else {
+      <p class="sc-secondaire attente">Choisissez un créneau pour voir le récapitulatif.</p>
+    }
+    <div class="sc-form-grid motif">
+      <app-champ libelle="Motif" pour="rdv-motif" [facultatif]="true">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input matInput id="rdv-motif" [(ngModel)]="motif" placeholder="ex. renouvellement d'ordonnance" />
+        </mat-form-field>
+      </app-champ>
+    </div>
+    <div class="sc-actions">
+      <button mat-flat-button type="button" [disabled]="!creneauId() || reservation()" (click)="reserver()" data-testid="reserver">
+        Réserver le rendez-vous
+      </button>
+    </div>
+  </app-bloc-section>
 
   @if (confirme(); as rdv) {
-    <mat-card class="carte" appearance="outlined" data-testid="rdv-confirme">
-      <mat-card-header>
-        <mat-icon matCardAvatar>check_circle</mat-icon>
-        <mat-card-title>RDV {{ rdv.id }} confirmé</mat-card-title>
-        <mat-card-subtitle>{{ rdv.debut | date: "EEEE dd/MM/yyyy 'à' HH:mm" }} · {{ rdv.type }}</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-actions><a mat-button routerLink="/patient/rdv">Voir mes RDV</a></mat-card-actions>
-    </mat-card>
+    <app-bloc-section titre="Rendez-vous confirmé" data-testid="rdv-confirme" [accent]="true">
+      <dl class="sc-champs">
+        <div><dt>Référence</dt><dd><app-valeur-mono [valeur]="rdv.id" data-testid="rdv-id" /></dd></div>
+        <div><dt>Date et heure</dt><dd><app-valeur-mono [valeur]="rdv.debut | date: 'dd/MM/yyyy HH:mm'" /></dd></div>
+        <div><dt>Type</dt><dd>{{ rdv.type === 'TELECONSULTATION' ? 'Téléconsultation' : 'Au cabinet' }}</dd></div>
+      </dl>
+      <div class="sc-actions">
+        <a mat-stroked-button routerLink="/patient/rdv">Voir mes RDV</a>
+      </div>
+    </app-bloc-section>
   }
 </div>

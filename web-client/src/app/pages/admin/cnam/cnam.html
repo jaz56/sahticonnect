@@ -1,5 +1,5 @@
-<app-en-tete-page [fil]="fil" titre="Dossier CNAM"
-                  sousTitre="Les 4 opérations SOAP 1.1 de dossier-cnam, via la gateway : POST http://localhost:8080/api/cnam/ws, espace de noms http://sahticonnect.tn/cnam." />
+<app-en-tete-page [fil]="fil" titre="Dossier CNAM" sousTitre="Les 4 opérations SOAP 1.1 de dossier-cnam, via la gateway"
+                  [protocoles]="['SOAP']" appel="POST http://localhost:8080/api/cnam/ws, espace de noms http://sahticonnect.tn/cnam" />
 
 <div class="sc-page">
   @if (envoi()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Requête SOAP en cours" /> }
@@ -17,13 +17,23 @@
         @if (f.detail && f.detail !== f.faultstring) { <p class="detail sc-coupure">{{ f.detail }}</p> }
       </div>
     }
-    <mat-tab-group class="sc-segmente" mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms">
-      <mat-tab label="Enveloppe envoyée"><pre class="xml-echange">{{ formaterXml(r.requeteXml) }}</pre></mat-tab>
-      <mat-tab [label]="'Réponse brute (HTTP ' + r.statutHttp + ')'"><pre class="xml-echange">{{ formaterXml(r.reponseXml) || '(vide)' }}</pre></mat-tab>
+    <mat-tab-group class="sc-segmente" mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms" [disableRipple]="true">
+      <mat-tab label="Enveloppe envoyée">
+        <div class="xml-bloc">
+          <button mat-stroked-button type="button" class="copier" (click)="copier(formaterXml(r.requeteXml))">Copier</button>
+          <pre class="xml-echange" [innerHTML]="colorerXml(formaterXml(r.requeteXml))"></pre>
+        </div>
+      </mat-tab>
+      <mat-tab [label]="'Réponse brute (HTTP ' + r.statutHttp + ')'">
+        <div class="xml-bloc">
+          <button mat-stroked-button type="button" class="copier" (click)="copier(formaterXml(r.reponseXml))">Copier</button>
+          <pre class="xml-echange" [innerHTML]="colorerXml(formaterXml(r.reponseXml) || '(vide)')"></pre>
+        </div>
+      </mat-tab>
     </mat-tab-group>
   </ng-template>
 
-  <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms" class="operations">
+  <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms" class="operations" [disableRipple]="true">
     <!-- ===================== verifierDroitsCNAM ===================== -->
     <mat-tab label="verifierDroitsCNAM">
       <div class="onglet sc-stack">

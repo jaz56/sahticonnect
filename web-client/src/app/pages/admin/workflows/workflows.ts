@@ -13,7 +13,7 @@ import { PATIENTS } from '../../../core/session.service';
 import { DtPipe } from '../../../core/dt.pipe';
 import { FriseWorkflow } from '../../../shared/frise-workflow';
 import { fusionnerWorkflows, plusRecent } from './fusion-workflows';
-import { BadgeNiveau, BlocSection, ElementFil, EnTetePage, EtatVide, ValeurMono, libelleNiveau } from '../../../shared/ui';
+import { BadgeNiveau, BlocSection, Champ, ElementFil, EnTetePage, EtatVide, ValeurMono, libelleNiveau } from '../../../shared/ui';
 import { LIBELLES_ETAPES, LIBELLES_INTERVENTIONS, libelle } from '../../../shared/libelles';
 
 /**
@@ -24,7 +24,7 @@ import { LIBELLES_ETAPES, LIBELLES_INTERVENTIONS, libelle } from '../../../share
   selector: 'app-workflows',
   imports: [
     DatePipe, DtPipe, MatFormFieldModule, MatSelectModule, MatButtonModule, MatProgressBarModule, FriseWorkflow,
-    BadgeNiveau, BlocSection, EnTetePage, EtatVide, ValeurMono,
+    BadgeNiveau, BlocSection, Champ, EnTetePage, EtatVide, ValeurMono,
   ],
   templateUrl: './workflows.html',
   styleUrl: './workflows.scss',

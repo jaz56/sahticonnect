@@ -46,6 +46,35 @@
   margin-top: var(--sc-e-24);
 }
 
+// Ligne « champ(s) + bouton » (recherche, filtres) : bas alignés, bouton à la hauteur des champs (40 px)
+.sc-cluster--champs {
+  align-items: flex-end;
+
+  > app-champ { flex: 1 1 220px; max-width: 360px; }
+
+  .mat-mdc-button-base {
+    --mat-button-filled-container-height: var(--sc-champ-hauteur);
+    --mat-button-outlined-container-height: var(--sc-champ-hauteur);
+    --mat-button-text-container-height: var(--sc-champ-hauteur);
+  }
+}
+
+// FILET DE SÉCURITÉ : deux contrôles voisins (champ, bouton) ne se touchent jamais, même si un écran oublie les
+// primitives. Spécificité nulle (:where) : les primitives (gap) et les contrôles composés l'annulent ci-dessous.
+:where(.mat-mdc-form-field, .mat-mdc-button-base, app-champ) + :where(.mat-mdc-form-field, .mat-mdc-button-base, app-champ) {
+  margin-inline-start: var(--sc-e-12);
+}
+
+.sc-form-grid > *,
+.sc-cluster > *,
+.sc-actions > *,
+.sc-stack > *,
+.mat-mdc-paginator *,
+.mat-button-toggle-group > *,
+.mat-mdc-form-field *,
+.barre-haut > * {
+  margin-inline-start: 0;
+}
 // Texte long (URL, identifiants) : retour à la ligne n'importe où, ou troncature avec infobulle (attribut title)
 .sc-coupure { overflow-wrap: anywhere; min-width: 0; }
 .sc-tronque { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -103,8 +132,12 @@
     box-shadow: 0 0 0 2px var(--sc-critique);
   }
 
-  .mat-mdc-form-field-subscript-wrapper {
-    margin-top: var(--sc-e-4);
+  // 4 px au-dessus de l'aide ou de l'erreur, portés par le texte lui-même : un champ SANS aide n'a aucune marge en
+  // dessous, et son bord bas s'aligne exactement sur celui d'un bouton voisin
+  .mat-mdc-form-field-hint,
+  .mat-mdc-form-field-error {
+    display: inline-block;
+    padding-top: var(--sc-e-4);
   }
 
   .mat-mdc-form-field-hint-wrapper,
@@ -222,6 +255,9 @@
 // Lignes de 48 px, en-têtes en petites capitales, survol discret, chiffres en mono alignés à droite.
 
 .sc-tableau-conteneur {
+  // positionné : un descendant en position absolue (libellé masqué .sc-masque d'une colonne) reste coupé par le
+  // défilement du tableau au lieu d'élargir toute la page
+  position: relative;
   overflow-x: auto;
   // le tableau va jusqu'aux bords du bloc : ses cellules portent la marge de 24 px
   margin: 0 calc(-1 * var(--sc-e-24));

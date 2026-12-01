@@ -3,15 +3,13 @@ import { DatePipe } from '@angular/common';
 import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Subscription, catchError, of, switchMap, timer } from 'rxjs';
 import { MissionAmbulance, PortailService, StatutMission } from '../../../api/portail';
 import { ErreurApi, SANS_NOTIFICATION, lireErreur } from '../../../core/erreurs';
+import { BlocSection, Champ, ElementFil, EnTetePage, EtatErreur, EtatVide, LibelleCodePipe, ValeurMono } from '../../../shared/ui';
 
 const ETAPES_MISSION: StatutMission[] = [
   StatutMission.DEMANDEE, StatutMission.DEPECHEE, StatutMission.SUR_PLACE, StatutMission.TRANSPORT, StatutMission.TERMINEE,
@@ -20,7 +18,10 @@ const ETAPES_MISSION: StatutMission[] = [
 /** Suivi d'une mission AMB-AAAA-NNNNNN, rafraîchi toutes les 10 s (le statut avance tout seul côté portail). */
 @Component({
   selector: 'app-ambulance',
-  imports: [DatePipe, FormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [
+    DatePipe, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, BlocSection, Champ, EnTetePage, EtatErreur,
+    EtatVide, LibelleCodePipe, ValeurMono,
+  ],
   templateUrl: './ambulance.html',
   styleUrl: './ambulance.scss',
 })
@@ -35,6 +36,7 @@ export default class Ambulance {
   protected readonly erreur = signal<ErreurApi | null>(null);
   protected readonly derniereMiseAJour = signal<Date | null>(null);
   protected readonly etapes = ETAPES_MISSION;
+  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Suivi ambulance' }];
   private abonnement?: Subscription;
 
   ngOnInit(): void {

@@ -169,6 +169,9 @@
 }
 
 .barre-haut {
+  // boutons de la barre à 40 px, comme le sélecteur de patient (bords bas alignés)
+  --mat-button-text-container-height: 40px;
+  --mat-button-filled-container-height: 40px;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -199,8 +202,11 @@
 
 .choix-patient {
   width: 232px;
-  @include mat.form-field-density(-5);
-  @include mat.select-density(-5);
+  @include mat.form-field-density(-4);   // 40 px : même hauteur que les boutons de la barre
+  @include mat.select-density(-4);
+
+  // pas de zone d'aide sous le sélecteur de la barre : bords bas alignés avec les boutons voisins
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
 }
 
 .separateur {

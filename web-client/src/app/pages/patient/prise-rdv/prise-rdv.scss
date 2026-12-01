@@ -1,0 +1,96 @@
+// ===================== Avancement : 4 étapes numérotées =====================
+.etapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: var(--sc-e-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-e-8);
+    padding-top: var(--sc-e-8);
+    border-top: 3px solid var(--sc-bordure);
+    color: var(--sc-encre-secondaire);
+  }
+
+  .numero {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: var(--sc-trait) solid var(--sc-bordure-forte);
+    font-size: var(--sc-t-12);
+  }
+
+  li.faite {
+    border-top-color: var(--sc-accent);
+    color: var(--sc-encre);
+
+    .numero { background: var(--sc-accent); border-color: var(--sc-accent); color: var(--sc-sur-accent); }
+  }
+
+  li[aria-current] {
+    border-top-color: var(--sc-accent);
+    color: var(--sc-encre);
+    font-weight: var(--sc-graisse-forte);
+
+    .numero { border-color: var(--sc-accent); color: var(--sc-accent); box-shadow: 0 0 0 3px var(--sc-accent-pale); }
+  }
+}
+
+.type {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+// ===================== Créneaux : groupés Matin / Après-midi, sélection très visible =====================
+.creneaux {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-24);
+}
+
+.groupe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-12);
+
+  .sc-titre-section { margin: 0; }
+}
+
+.creneau {
+  min-width: 72px;
+  height: var(--sc-champ-hauteur);
+  padding: 0 var(--sc-e-12);
+  border: var(--sc-trait) solid var(--sc-bordure-forte);
+  border-radius: var(--sc-rayon);
+  background: var(--sc-champ-fond);
+  color: var(--sc-encre);
+  font-size: var(--sc-t-14);
+  cursor: pointer;
+  transition: background-color var(--sc-duree) var(--sc-courbe), border-color var(--sc-duree) var(--sc-courbe);
+
+  &:hover { border-color: var(--sc-accent); }
+
+  &[aria-selected='true'] {
+    background: var(--sc-accent);
+    border-color: var(--sc-accent);
+    color: var(--sc-sur-accent);
+    font-weight: var(--sc-graisse-forte);
+  }
+
+}
+
+// ===================== Confirmer =====================
+.recapitulatif,
+.attente {
+  margin: 0 0 var(--sc-e-24);
+}
+
+.motif {
+  max-width: 480px;
+}

@@ -1,40 +1,59 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Authentification } from '../../core/auth/authentification.service';
 
-/** Écran affiché quand le rôle de l'utilisateur ne donne pas accès à la page demandée (garde de route). */
+/**
+ * Écran affiché quand le rôle de l'utilisateur ne donne pas accès à la page demandée (garde de route).
+ * Une seule ligne d'alignement à gauche : icône, titre, texte et boutons partent du même bord intérieur (24 px).
+ */
 @Component({
   selector: 'app-acces-refuse',
-  imports: [RouterLink, MatCardModule, MatButtonModule, MatIconModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule],
   template: `
-    <div class="page">
-      <mat-card class="refus" appearance="outlined" data-testid="acces-refuse">
-        <mat-card-header>
-          <mat-icon matCardAvatar>block</mat-icon>
-          <mat-card-title>Accès refusé</mat-card-title>
-          <mat-card-subtitle>403 · ACCES_REFUSE</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-          <p>
-            Votre compte <b>{{ auth.utilisateur()?.login }}</b> ({{ auth.roles().join(', ') || 'aucun rôle' }}) ne donne pas
-            accès à cette page.
-          </p>
-          <p class="sous-titre">
-            Les droits sont vérifiés par l'API Gateway à chaque requête : même en saisissant l'adresse à la main, les données
-            restent inaccessibles.
-          </p>
-        </mat-card-content>
-        <mat-card-actions>
-          <a mat-flat-button routerLink="/"><mat-icon>home</mat-icon> Retour à l'accueil</a>
-          <button mat-button (click)="auth.deconnecter()"><mat-icon>logout</mat-icon> Changer de compte</button>
-        </mat-card-actions>
-      </mat-card>
+    <div class="sc-page">
+      <section class="refus" data-testid="acces-refuse" aria-labelledby="titre-refus">
+        <mat-icon class="icone" aria-hidden="true">block</mat-icon>
+        <h1 id="titre-refus">Accès refusé</h1>
+        <p class="code"><span class="sc-etiquette">403</span> <span class="sc-mono">ACCES_REFUSE</span></p>
+        <p>
+          Votre compte <span class="sc-mono">{{ auth.utilisateur()?.login }}</span>
+          ({{ auth.roles().join(', ') || 'aucun rôle' }}) ne donne pas accès à cette page.
+        </p>
+        <p class="sc-secondaire">
+          Les droits sont vérifiés par l'API Gateway à chaque requête : même en saisissant l'adresse à la main, les données
+          restent inaccessibles.
+        </p>
+        <div class="sc-actions">
+          <a mat-flat-button routerLink="/">Retour à l'accueil</a>
+          <button mat-stroked-button type="button" (click)="auth.deconnecter()">Changer de compte</button>
+        </div>
+      </section>
     </div>
   `,
-  styles: `.refus { max-width: 640px; margin: 48px auto; border-left: 6px solid var(--sahti-critique); }`,
+  styles: `
+    .refus {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--sc-e-8);
+      max-width: 640px;
+      margin: var(--sc-e-48) auto 0;
+      padding: var(--sc-e-24);
+      background: var(--sc-surface);
+      border: var(--sc-trait) solid var(--sc-bordure);
+      border-top: 3px solid var(--sc-critique);
+      border-radius: var(--sc-rayon);
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .icone { color: var(--sc-critique); --sc-icone: 32px; font-size: 32px; width: 32px; height: 32px; }
+    h1 { margin: var(--sc-e-8) 0 0; font-size: var(--sc-t-28); line-height: var(--sc-lh-28); font-weight: var(--sc-graisse-forte); }
+    p { margin: 0; max-width: 64ch; }
+    .code { display: flex; align-items: center; gap: var(--sc-e-8); }
+    .sc-actions { margin-top: var(--sc-e-16); }
+  `,
 })
 export default class AccesRefuse {
   protected readonly auth = inject(Authentification);

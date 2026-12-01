@@ -1,37 +1,38 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatCardModule } from '@angular/material/card';
-import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Creneau, Medecin, PortailService, RendezVous, StatutRendezVous } from '../../../api/portail';
 import { SessionService } from '../../../core/session.service';
 import { NotificationService } from '../../../core/notification.service';
 import { dateIso } from '../../../core/dates';
-import { Pastille } from '../../../shared/pastille';
+import { BadgeNiveau, BlocSection, Champ, ElementFil, EnTetePage, EtatVide, ValeurMono } from '../../../shared/ui';
 
 /** Mes RDV : liste, déplacement (créneaux libres du même médecin), annulation. */
 @Component({
   selector: 'app-mes-rdv',
   imports: [
-    DatePipe, MatCardModule, MatTableModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatDatepickerModule, MatChipsModule, MatProgressBarModule, Pastille,
+    DatePipe, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatProgressBarModule,
+    BadgeNiveau, BlocSection, Champ, EnTetePage, EtatVide, ValeurMono,
   ],
   templateUrl: './mes-rdv.html',
-  styles: `.deplacement { margin-top: 16px; } .actions { white-space: nowrap; }`,
+  styles: `
+    .actions-ligne { display: inline-flex; gap: var(--sc-e-12); }
+    .sc-tableau td.detail { max-width: 240px; }
+    .creneaux { margin-top: var(--sc-e-24); }
+  `,
 })
 export default class MesRdv {
   private readonly portail = inject(PortailService);
   private readonly notifications = inject(NotificationService);
   protected readonly session = inject(SessionService);
 
-  protected readonly colonnes = ['debut', 'medecin', 'type', 'statut', 'motif', 'actions'];
+  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Rendez-vous' }];
   protected readonly rendezVous = signal<RendezVous[]>([]);
   protected readonly chargement = signal(false);
   private readonly medecins = toSignal(this.portail.listerMedecins({}), { initialValue: [] as Medecin[] });

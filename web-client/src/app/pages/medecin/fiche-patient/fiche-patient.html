@@ -60,7 +60,7 @@
       @if (indisponible('patient.constantes'); as champ) {
         <p class="avertissement"><app-service-indisponible [champ]="champ" /> Valeurs affichées : dernières reçues.</p>
       }
-      <div class="moniteurs" role="group" aria-label="Constantes : choisir la courbe détaillée">
+      <div class="moniteurs sc-compose" role="group" aria-label="Constantes : choisir la courbe détaillée">
         @for (m of moniteurs(); track m.type) {
           <app-moniteur-constante [type]="m.type" [libelle]="m.libelle" [valeur]="m.valeur" [unite]="m.unite"
                                   [niveau]="m.niveau" [serie]="m.serie" [heure]="m.heure"

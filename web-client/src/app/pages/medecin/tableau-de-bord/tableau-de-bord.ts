@@ -1,34 +1,37 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatTableModule } from '@angular/material/table';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { FiltrePatients, NiveauRisque, PatientsGQL, PatientsQuery } from '../../../graphql/generated';
-import { Pastille } from '../../../shared/pastille';
 import { SessionService } from '../../../core/session.service';
+import { libelleCode } from '../../../shared/libelles-codes';
+import {
+  BadgeNiveau, BlocSection, Champ, ElementFil, EnTetePage, EtatVide, LibelleCodePipe, ValeurMono,
+} from '../../../shared/ui';
 
-/** Tableau de bord du médecin : query GraphQL patients(filtre), badge du niveau de risque. */
+/**
+ * Tableau de bord du médecin : query GraphQL patients(filtre), répartition par niveau de risque, une ligne par patient
+ * (cliquable, ou Entrée au clavier) qui ouvre sa fiche.
+ */
 @Component({
   selector: 'app-tableau-de-bord',
   imports: [
-    FormsModule, MatCardModule, MatTableModule, MatFormFieldModule, MatSelectModule, MatInputModule, MatIconModule,
-    MatButtonModule, MatProgressBarModule, Pastille,
+    FormsModule, MatFormFieldModule, MatSelectModule, MatInputModule, MatIconModule, MatProgressBarModule, BadgeNiveau,
+    BlocSection, Champ, EnTetePage, EtatVide, LibelleCodePipe, ValeurMono,
   ],
   templateUrl: './tableau-de-bord.html',
-  styles: `tr.mat-mdc-row { cursor: pointer; } tr.mat-mdc-row:hover { background: var(--mat-sys-surface-container); }`,
+  styleUrl: './tableau-de-bord.scss',
 })
 export default class TableauDeBord {
   private readonly patientsGql = inject(PatientsGQL);
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
 
-  protected readonly colonnes = ['niveauRisque', 'patient', 'age', 'service', 'pathologie', 'medecinReferent'];
+  protected readonly fil: ElementFil[] = [{ libelle: 'Espace médecin' }, { libelle: 'Tableau de bord' }];
   protected readonly services = ['Cardiologie', 'Pneumologie', 'Médecine interne'];
   protected readonly niveaux: NiveauRisque[] = ['CRITIQUE', 'ELEVE', 'MODERE', 'FAIBLE'];
 
@@ -39,6 +42,14 @@ export default class TableauDeBord {
 
   protected readonly patients = signal<PatientsQuery['patients']>([]);
   protected readonly chargement = signal(false);
+
+  /** Effectif par niveau de risque, du plus grave au plus faible (ordre fixe : la couleur suit le niveau). */
+  protected readonly repartition = computed(() =>
+    this.niveaux.map((niveau) => ({ niveau, nombre: this.patients().filter((p) => p.niveauRisque === niveau).length })),
+  );
+  protected readonly resumeRepartition = computed(() =>
+    'Répartition par niveau de risque : ' + this.repartition().map((r) => `${libelleCode(r.niveau)} ${r.nombre}`).join(', '),
+  );
 
   constructor() {
     effect(() => {

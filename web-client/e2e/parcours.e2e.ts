@@ -24,15 +24,17 @@ test('ahmed (PATIENT) se connecte, prend un rendez-vous et le retrouve dans « M
 
   const confirmation = page.getByTestId('rdv-confirme');
   await expect(confirmation).toBeVisible();
-  const rdv = (await confirmation.locator('mat-card-title').textContent())!.match(/RDV-\d{4}-\d{6}/)![0];
+  const rdv = (await confirmation.getByTestId('rdv-id').textContent())!.match(/RDV-\d{4}-\d{6}/)![0];
 
   // le RDV apparaît dans « Mes RDV », puis on l'annule pour laisser le créneau libre
   await confirmation.getByRole('link', { name: 'Voir mes RDV' }).click();
   const ligne = page.locator(`tr[data-rdv="${rdv}"]`);
-  await expect(ligne).toContainText('CONFIRME');
+  await expect(ligne).toHaveAttribute('data-statut', 'CONFIRME');
+  await expect(ligne).toContainText('Confirmé');
   page.once('dialog', (d) => d.accept());
   await ligne.getByTestId('annuler-rdv').click();
-  await expect(ligne).toContainText('ANNULE');
+  await expect(ligne).toHaveAttribute('data-statut', 'ANNULE');
+  await expect(ligne).toContainText('Annulé');
 });
 
 test("ahmed ne peut ouvrir ni l'écran médecin ni le dossier d'un autre patient", async ({ page }) => {

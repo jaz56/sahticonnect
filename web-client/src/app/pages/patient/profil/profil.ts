@@ -2,16 +2,15 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Patient, PatientMiseAJour, PortailService } from '../../../api/portail';
 import { SessionService } from '../../../core/session.service';
 import { NotificationService } from '../../../core/notification.service';
 import { erreursParChamp, lireErreur } from '../../../core/erreurs';
+import { BlocSection, Champ, ElementFil, EnTetePage, ValeurMono } from '../../../shared/ui';
 
 /** Champs du formulaire ↔ chemins des erreurs de validation renvoyées par le portail (details[].champ). */
 const CHAMPS: Record<string, string> = {
@@ -26,15 +25,17 @@ const CHAMPS: Record<string, string> = {
 @Component({
   selector: 'app-profil',
   imports: [
-    ReactiveFormsModule, DatePipe, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule,
-    MatProgressBarModule,
+    ReactiveFormsModule, DatePipe, MatFormFieldModule, MatInputModule, MatButtonModule, MatProgressBarModule, BlocSection,
+    Champ, EnTetePage, ValeurMono,
   ],
   templateUrl: './profil.html',
+  styles: `.sous-groupe { margin: var(--sc-e-24) 0 var(--sc-e-16); }`,
 })
 export default class Profil {
   private readonly portail = inject(PortailService);
   private readonly notifications = inject(NotificationService);
   protected readonly session = inject(SessionService);
+  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Profil' }];
 
   protected readonly patient = signal<Patient | null>(null);
   protected readonly chargement = signal(false);

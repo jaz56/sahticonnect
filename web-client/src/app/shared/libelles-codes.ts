@@ -41,6 +41,7 @@ export const LIBELLES_CODES: Record<string, string> = {
   CERTIFIEE: 'Certifiée',
   EMISE: 'Émise',
   // missions d'ambulance
+  DEMANDEE: 'Demandée',
   DEPECHEE: 'Dépêchée',
   SUR_PLACE: 'Sur place',
   TRANSPORT: 'En transport',

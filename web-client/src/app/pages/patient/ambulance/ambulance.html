@@ -1,49 +1,52 @@
-<div class="page">
-  <h1>Suivi ambulance</h1>
-  <p class="sous-titre">GET /urgences/ambulances/&#123;id&#125; toutes les 10 s · REST</p>
+<app-en-tete-page [fil]="fil" titre="Suivi ambulance" [protocoles]="['REST']"
+                  appel="GET /api/portail/urgences/ambulances/{id}, rafraîchi toutes les 10 s" />
 
-  <mat-card class="carte" appearance="outlined">
-    <mat-card-content class="ligne">
-      <mat-form-field appearance="outline">
-        <mat-label>Mission</mat-label>
-        <input matInput [(ngModel)]="identifiant" placeholder="AMB-2026-000001" (keyup.enter)="suivre()" data-testid="id-mission" />
-      </mat-form-field>
-      <button mat-flat-button (click)="suivre()" [disabled]="!identifiant"><mat-icon>search</mat-icon> Suivre</button>
-    </mat-card-content>
-  </mat-card>
+<div class="sc-page">
+  <!-- ===================== Recherche : champ + bouton sur une ligne, bas alignés, 40 px ===================== -->
+  <app-bloc-section titre="Mission à suivre" sousTitre="Identifiant reçu lors de la demande d'ambulance, de la forme AMB-AAAA-NNNNNN" [accent]="true">
+    <form class="sc-cluster sc-cluster--champs" (ngSubmit)="suivre()">
+      <app-champ libelle="Identifiant de la mission" pour="id-mission">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input matInput id="id-mission" name="identifiant" class="sc-mono" [(ngModel)]="identifiant" placeholder="AMB-2026-000001"
+                 autocomplete="off" data-testid="id-mission" />
+        </mat-form-field>
+      </app-champ>
+      <button mat-flat-button type="submit" [disabled]="!identifiant">Suivre la mission</button>
+    </form>
+  </app-bloc-section>
 
   @if (erreur(); as e) {
-    <mat-card class="carte" appearance="outlined">
-      <mat-card-content><b>{{ e.code }}</b> : {{ e.message }}</mat-card-content>
-    </mat-card>
+    <app-etat-erreur [message]="'Mission introuvable ou inaccessible.'" [detail]="e.code + ' : ' + e.message" />
   }
 
   @if (suivie(); as m) {
-    <mat-card class="carte" appearance="outlined" data-testid="mission">
-      <mat-card-header>
-        <mat-icon matCardAvatar>ambulance</mat-icon>
-        <mat-card-title>{{ m.id }} · {{ m.vehicule }}</mat-card-title>
-        <mat-card-subtitle>
-          {{ m.identifiantPatient }} · vers {{ m.etablissementDestination }} · délai estimé {{ m.delaiEstimeMinutes }} min
-        </mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
+    <app-bloc-section [titre]="'Mission ' + m.id" sousTitre="Le statut avance tout seul côté portail" data-testid="mission">
+      <div class="sc-stack sc-stack--24">
+        <dl class="sc-champs">
+          <div><dt>Véhicule</dt><dd>{{ m.vehicule }}</dd></div>
+          <div><dt>Patient</dt><dd><app-valeur-mono [valeur]="m.identifiantPatient" /></dd></div>
+          <div><dt>Destination</dt><dd>{{ m.etablissementDestination }}</dd></div>
+          <div><dt>Délai estimé</dt><dd><app-valeur-mono [valeur]="m.delaiEstimeMinutes" unite="min" /></dd></div>
+          <div><dt>Demandée le</dt><dd><app-valeur-mono [valeur]="m.dateDemande | date: 'dd/MM/yyyy HH:mm'" /></dd></div>
+          <div><dt>Mise à jour</dt><dd><app-valeur-mono [valeur]="m.dateMiseAJour | date: 'HH:mm:ss'" /></dd></div>
+        </dl>
+
         @if (m.statut === 'ANNULEE') {
-          <p class="vide">Mission annulée.</p>
+          <app-etat-vide message="Cette mission a été annulée." />
         } @else {
-          <ol class="etapes">
-            @for (s of etapes; track s) {
-              <li [class.atteinte]="atteinte(s, m.statut)" [class.courante]="s === m.statut">{{ s }}</li>
+          <ol class="etapes" aria-label="Avancement de la mission">
+            @for (s of etapes; track s; let i = $index) {
+              <li [class.atteinte]="atteinte(s, m.statut)" [attr.aria-current]="s === m.statut ? 'step' : null">
+                <span class="noeud" aria-hidden="true"></span>
+                <span class="nom">{{ s | libelleCode }}</span>
+              </li>
             }
           </ol>
         }
-        <p>{{ m.motif }}</p>
-        <p class="sous-titre">
-          Demandée le {{ m.dateDemande | date }} · mise à jour {{ m.dateMiseAJour | date: 'HH:mm:ss' }}
-          · rafraîchi à {{ derniereMiseAJour() | date: 'HH:mm:ss' }}
-        </p>
-      </mat-card-content>
-      <mat-progress-bar mode="buffer" [value]="(etapes.indexOf(m.statut) + 1) * 20" />
-    </mat-card>
+
+        @if (m.motif) { <p class="motif">{{ m.motif }}</p> }
+        <p class="sc-t-12 sc-secondaire rafraichi">Rafraîchi à <app-valeur-mono [valeur]="derniereMiseAJour() | date: 'HH:mm:ss'" /></p>
+      </div>
+    </app-bloc-section>
   }
 </div>

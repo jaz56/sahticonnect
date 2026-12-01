@@ -1,0 +1,89 @@
+// ===================== Répartition par niveau de risque =====================
+.repartition {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-8);
+  margin-bottom: var(--sc-e-24);
+}
+
+.bande {
+  display: flex;
+  gap: 2px;   // 2 px de surface entre les segments
+  height: 12px;
+}
+
+.segment {
+  min-width: 4px;
+  background: var(--sc-neutre-pale);
+
+  &:first-child { border-radius: var(--sc-rayon-badge) 0 0 var(--sc-rayon-badge); }
+  &:last-child { border-radius: 0 var(--sc-rayon-badge) var(--sc-rayon-badge) 0; }
+  &.CRITIQUE { background: var(--sc-critique); }
+  &.ELEVE { background: var(--sc-elevee); }
+  &.MODERE { background: var(--sc-bordure-forte); }
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sc-e-8) var(--sc-e-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sc-t-12);
+  line-height: var(--sc-lh-12);
+  color: var(--sc-encre-secondaire);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-e-8);
+  }
+
+  .pastille-legende {
+    width: 8px;
+    height: 8px;
+    background: var(--sc-neutre-pale);
+    box-shadow: inset 0 0 0 1px var(--sc-bordure-forte);
+  }
+
+  .CRITIQUE .pastille-legende { background: var(--sc-critique); box-shadow: none; }
+  .ELEVE .pastille-legende { background: var(--sc-elevee); box-shadow: none; }
+  .MODERE .pastille-legende { background: var(--sc-bordure-forte); box-shadow: none; }
+}
+
+// ===================== Ligne patient : nom sur une ligne, identifiant mono gris dessous, chevron =====================
+.ligne-patient {
+  td {
+    height: 56px;
+  }
+
+  .nom {
+    display: block;
+    font-weight: var(--sc-graisse-forte);
+  }
+
+  .identifiant {
+    display: block;
+    font-size: var(--sc-t-12);
+    line-height: var(--sc-lh-12);
+    color: var(--sc-encre-secondaire);
+  }
+
+  .chevron mat-icon {
+    color: var(--sc-encre-tertiaire);
+    vertical-align: middle;
+    transition: transform var(--sc-duree) var(--sc-courbe), color var(--sc-duree) var(--sc-courbe);
+  }
+
+  &:hover .chevron mat-icon,
+  &:focus-visible .chevron mat-icon {
+    color: var(--sc-accent);
+    transform: translateX(2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--sc-accent);
+    outline-offset: -2px;
+  }
+}

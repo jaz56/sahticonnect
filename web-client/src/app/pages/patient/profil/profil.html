@@ -1,67 +1,75 @@
-<div class="page">
-  <h1>Mon profil</h1>
-  <p class="sous-titre">GET / PUT /api/portail/patients/{{ session.patientId() }} · REST</p>
-  @if (chargement()) { <mat-progress-bar mode="indeterminate" /> }
+<app-en-tete-page [fil]="fil" titre="Mon profil" [protocoles]="['REST']"
+                  [appel]="'GET et PUT /api/portail/patients/' + session.patientId()" />
+
+<div class="sc-page">
+  @if (chargement()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Chargement du profil" /> }
 
   @if (patient(); as p) {
-    <div class="grille">
-      <mat-card class="carte" appearance="outlined">
-        <mat-card-header>
-          <mat-icon matCardAvatar>person</mat-icon>
-          <mat-card-title>{{ p.prenom }} {{ p.nom }}</mat-card-title>
-          <mat-card-subtitle class="mono">{{ p.id }}</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-          <p>Né(e) le <b>{{ p.dateNaissance | date: 'dd/MM/yyyy' }}</b> · {{ p.sexe === 'F' ? 'Femme' : 'Homme' }}</p>
-          <p>Pathologie suivie : <b>{{ p.pathologie }}</b></p>
-          <p>Médecin traitant : <span class="mono">{{ p.medecinTraitantId }}</span></p>
-          <p>Couverture : {{ session.patient().couverture }}</p>
-        </mat-card-content>
-      </mat-card>
-    </div>
+    <!-- ===================== Identité (lecture seule) ===================== -->
+    <app-bloc-section [titre]="p.prenom + ' ' + p.nom" sousTitre="Identité et prise en charge (non modifiables ici)">
+      <dl class="sc-champs">
+        <div><dt>Identifiant</dt><dd><app-valeur-mono [valeur]="p.id" /></dd></div>
+        <div><dt>Né(e) le</dt><dd><app-valeur-mono [valeur]="p.dateNaissance | date: 'dd/MM/yyyy'" /></dd></div>
+        <div><dt>Sexe</dt><dd>{{ p.sexe === 'F' ? 'Femme' : 'Homme' }}</dd></div>
+        <div><dt>Pathologie suivie</dt><dd>{{ p.pathologie }}</dd></div>
+        <div><dt>Médecin traitant</dt><dd><app-valeur-mono [valeur]="p.medecinTraitantId" /></dd></div>
+        <div><dt>Couverture</dt><dd>{{ session.patient().couverture }}</dd></div>
+      </dl>
+    </app-bloc-section>
 
-    <mat-card class="carte" appearance="outlined">
-      <mat-card-header><mat-card-title>Coordonnées</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" class="grille" data-testid="formulaire-profil">
-          <mat-form-field appearance="outline">
-            <mat-label>Téléphone</mat-label>
-            <input matInput formControlName="telephone" />
-            @if (erreurServeur('telephone'); as m) { <mat-error>{{ m }}</mat-error> }
-            @else if (formulaire.controls.telephone.hasError('pattern')) { <mat-error>Format : +216 98 123 456</mat-error> }
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Email</mat-label>
-            <input matInput formControlName="email" data-testid="champ-email" />
-            @if (erreurServeur('email'); as m) { <mat-error data-testid="erreur-email">{{ m }}</mat-error> }
-            @else if (formulaire.controls.email.hasError('email')) { <mat-error>Adresse email invalide</mat-error> }
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Adresse</mat-label>
-            <input matInput formControlName="adresse" />
-            @if (erreurServeur('adresse'); as m) { <mat-error>{{ m }}</mat-error> }
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Contact d'urgence : nom</mat-label>
-            <input matInput formControlName="urgenceNom" />
-            @if (erreurServeur('urgenceNom'); as m) { <mat-error>{{ m }}</mat-error> }
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Lien</mat-label>
-            <input matInput formControlName="urgenceLien" />
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Contact d'urgence : téléphone</mat-label>
-            <input matInput formControlName="urgenceTelephone" />
-            @if (erreurServeur('urgenceTelephone'); as m) { <mat-error>{{ m }}</mat-error> }
-          </mat-form-field>
-          <div class="ligne">
-            <button mat-flat-button type="submit" [disabled]="formulaire.pristine || enregistrement()" data-testid="enregistrer-profil">
-              <mat-icon>save</mat-icon> Enregistrer
-            </button>
-          </div>
-        </form>
-      </mat-card-content>
-    </mat-card>
+    <!-- ===================== Coordonnées (modifiables) ===================== -->
+    <app-bloc-section titre="Coordonnées" sousTitre="Utilisées pour vous joindre et prévenir votre contact en cas d'urgence" [accent]="true">
+      <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" data-testid="formulaire-profil">
+        <div class="sc-form-grid">
+          <app-champ libelle="Téléphone" pour="profil-telephone">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input matInput id="profil-telephone" class="sc-mono" formControlName="telephone" autocomplete="tel" />
+              @if (erreurServeur('telephone'); as m) { <mat-error>{{ m }}</mat-error> }
+              @else if (formulaire.controls.telephone.hasError('pattern')) { <mat-error>Format attendu : +216 98 123 456</mat-error> }
+            </mat-form-field>
+          </app-champ>
+          <app-champ libelle="Adresse e-mail" pour="profil-email">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input matInput id="profil-email" formControlName="email" autocomplete="email" data-testid="champ-email" />
+              @if (erreurServeur('email'); as m) { <mat-error data-testid="erreur-email">{{ m }}</mat-error> }
+              @else if (formulaire.controls.email.hasError('email')) { <mat-error>Adresse e-mail invalide</mat-error> }
+            </mat-form-field>
+          </app-champ>
+          <app-champ libelle="Adresse postale" pour="profil-adresse">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input matInput id="profil-adresse" formControlName="adresse" autocomplete="street-address" />
+              @if (erreurServeur('adresse'); as m) { <mat-error>{{ m }}</mat-error> }
+            </mat-form-field>
+          </app-champ>
+        </div>
+
+        <h3 class="sc-titre-section sous-groupe">Contact d'urgence</h3>
+        <div class="sc-form-grid">
+          <app-champ libelle="Nom" pour="profil-urgence-nom">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input matInput id="profil-urgence-nom" formControlName="urgenceNom" />
+              @if (erreurServeur('urgenceNom'); as m) { <mat-error>{{ m }}</mat-error> }
+            </mat-form-field>
+          </app-champ>
+          <app-champ libelle="Lien avec vous" pour="profil-urgence-lien">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input matInput id="profil-urgence-lien" formControlName="urgenceLien" />
+            </mat-form-field>
+          </app-champ>
+          <app-champ libelle="Téléphone" pour="profil-urgence-telephone">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <input matInput id="profil-urgence-telephone" class="sc-mono" formControlName="urgenceTelephone" />
+              @if (erreurServeur('urgenceTelephone'); as m) { <mat-error>{{ m }}</mat-error> }
+            </mat-form-field>
+          </app-champ>
+        </div>
+
+        <div class="sc-actions">
+          <button mat-flat-button type="submit" [disabled]="formulaire.pristine || enregistrement()" data-testid="enregistrer-profil">
+            Enregistrer les coordonnées
+          </button>
+        </div>
+      </form>
+    </app-bloc-section>
   }
 </div>

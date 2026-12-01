@@ -1,6 +1,6 @@
-<div class="sc-page">
-  <app-en-tete-page [fil]="fil" titre="Workflows d'alerte"
-                    sousTitre="Prise en charge de chaque alerte par l'orchestrateur, étape par étape. Source : REST GET /api/orchestrateur/workflows, mises à jour en direct par le flux SSE /workflows/flux.">
+<app-en-tete-page [fil]="fil" titre="Workflows d'alerte"
+                    sousTitre="Prise en charge de chaque alerte par l'orchestrateur, étape par étape" [protocoles]="['REST', 'SSE']"
+                  appel="GET /api/orchestrateur/workflows, mises à jour en direct par le flux SSE /api/orchestrateur/workflows/flux">
     <span actions class="flux" [class.connecte]="flux.connecte()" data-testid="etat-flux" role="status">
       <span class="voyant" aria-hidden="true"></span>
       {{ flux.connecte() ? 'Flux SSE connecté' : 'Flux SSE déconnecté (reconnexion…)' }}
@@ -10,21 +10,26 @@
     }
   </app-en-tete-page>
 
-  <div class="sc-filtres">
+<div class="sc-page">
+  
+
+  <div class="sc-form-grid filtres">
+    <app-champ libelle="Patient" pour="filtre-patient">
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Patient</mat-label>
-      <mat-select [value]="filtrePatient()" (valueChange)="filtrePatient.set($event)">
+      <mat-select id="filtre-patient" [value]="filtrePatient()" (valueChange)="filtrePatient.set($event)" placeholder="Tous les patients">
         <mat-option [value]="null">Tous les patients</mat-option>
         @for (p of patients; track p.id) { <mat-option [value]="p.id"><span class="sc-mono">{{ p.id }}</span>&nbsp; {{ p.nom }}</mat-option> }
       </mat-select>
     </mat-form-field>
+    </app-champ>
+    <app-champ libelle="État" pour="filtre-etat">
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>État</mat-label>
-      <mat-select [value]="filtreEtat()" (valueChange)="filtreEtat.set($event)">
+      <mat-select id="filtre-etat" [value]="filtreEtat()" (valueChange)="filtreEtat.set($event)" placeholder="Tous les états">
         <mat-option [value]="null">Tous les états</mat-option>
         @for (e of etats; track e) { <mat-option [value]="e">{{ libelleEtat(e) }}</mat-option> }
       </mat-select>
     </mat-form-field>
+    </app-champ>
   </div>
   @if (chargement()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Chargement des workflows" /> }
 
@@ -32,7 +37,7 @@
     <!-- ===================== Tableau des workflows ===================== -->
     <app-bloc-section titre="Workflows" [sousTitre]="workflows().length + ' workflow(s), le plus récent en premier'">
       @if (workflows().length > 0) {
-        <div class="sc-tableau-conteneur defilement">
+        <div class="sc-tableau-conteneur">
           <table class="sc-tableau" data-testid="liste-workflows" aria-label="Workflows : choisir une ligne pour voir le détail">
             <thead>
               <tr>

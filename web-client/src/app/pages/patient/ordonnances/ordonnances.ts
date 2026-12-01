@@ -1,57 +1,61 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatListModule } from '@angular/material/list';
-import { MatIconModule } from '@angular/material/icon';
 import { Ordonnance, PortailService } from '../../../api/portail';
 import { SessionService } from '../../../core/session.service';
+import { BlocSection, ElementFil, EnTetePage, EtatVide, ValeurMono } from '../../../shared/ui';
 
+/** Ordonnances du patient (REST), actives seulement ou toutes ; une ordonnance par bloc, lignes de traitement en liste. */
 @Component({
   selector: 'app-ordonnances',
-  imports: [DatePipe, MatCardModule, MatSlideToggleModule, MatListModule, MatIconModule],
+  imports: [DatePipe, MatSlideToggleModule, BlocSection, EnTetePage, EtatVide, ValeurMono],
   template: `
-    <div class="page">
-      <h1>Ordonnances</h1>
-      <p class="sous-titre">GET /patients/{{ session.patientId() }}/ordonnances?actives={{ actives() }} · REST</p>
-      <mat-slide-toggle [checked]="actives()" (change)="actives.set($event.checked)" data-testid="filtre-actives">
+    <app-en-tete-page [fil]="fil" titre="Ordonnances" [protocoles]="['REST']"
+                      [appel]="'GET /api/portail/patients/' + session.patientId() + '/ordonnances?actives=' + actives()">
+      <mat-slide-toggle actions hideIcon [checked]="actives()" (change)="actives.set($event.checked)" data-testid="filtre-actives">
         Seulement les ordonnances actives
       </mat-slide-toggle>
-      <div class="grille liste">
+    </app-en-tete-page>
+
+    <div class="sc-page">
+      <div class="liste">
         @for (o of ordonnances(); track o.id) {
-          <mat-card appearance="outlined" [attr.data-ordonnance]="o.id">
-            <mat-card-header>
-              <mat-icon matCardAvatar>prescriptions</mat-icon>
-              <mat-card-title>{{ o.id }}</mat-card-title>
-              <mat-card-subtitle>
-                {{ o.medecinNom }} · {{ o.dateEmission | date: 'dd/MM/yyyy' }}
-                @if (o.dateFinValidite) { → {{ o.dateFinValidite | date: 'dd/MM/yyyy' }} }
-                @if (o.renouvelable) { · renouvelable }
-              </mat-card-subtitle>
-            </mat-card-header>
-            <mat-card-content>
-              <mat-list>
+          <app-bloc-section [titre]="'Ordonnance ' + o.id" [sousTitre]="o.medecinNom" [attr.data-ordonnance]="o.id">
+            <div class="sc-stack">
+              <dl class="sc-champs">
+                <div><dt>Émise le</dt><dd><app-valeur-mono [valeur]="o.dateEmission | date: 'dd/MM/yyyy'" /></dd></div>
+                @if (o.dateFinValidite) { <div><dt>Valable jusqu'au</dt><dd><app-valeur-mono [valeur]="o.dateFinValidite | date: 'dd/MM/yyyy'" /></dd></div> }
+                <div><dt>Renouvelable</dt><dd>{{ o.renouvelable ? 'Oui' : 'Non' }}</dd></div>
+              </dl>
+              <ul class="lignes">
                 @for (l of o.lignes; track l.medicament) {
-                  <mat-list-item>
-                    <span matListItemTitle>{{ l.medicament }}</span>
-                    <span matListItemLine>{{ l.posologie }}@if (l.dureeJours) { · {{ l.dureeJours }} jours }</span>
-                  </mat-list-item>
+                  <li>
+                    <span class="medicament">{{ l.medicament }}</span>
+                    <span class="sc-secondaire">{{ l.posologie }}@if (l.dureeJours) {, pendant <app-valeur-mono [valeur]="l.dureeJours" unite="jours" />}</span>
+                  </li>
                 }
-              </mat-list>
-              @if (o.remarques) { <p><i>{{ o.remarques }}</i></p> }
-            </mat-card-content>
-          </mat-card>
+              </ul>
+              @if (o.remarques) { <p class="remarques">{{ o.remarques }}</p> }
+            </div>
+          </app-bloc-section>
         } @empty {
-          <p class="vide">Aucune ordonnance.</p>
+          <app-etat-vide [message]="actives() ? 'Aucune ordonnance active.' : 'Aucune ordonnance.'" />
         }
       </div>
     </div>
   `,
-  styles: `.liste { margin-top: 16px; }`,
+  styles: `
+    .liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: var(--sc-e-16); align-items: start; }
+    .lignes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sc-e-12); }
+    .lignes li { display: flex; flex-direction: column; gap: var(--sc-e-4); padding-left: var(--sc-e-12); border-left: 2px solid var(--sc-bordure); }
+    .medicament { font-weight: var(--sc-graisse-forte); }
+    .remarques { margin: 0; color: var(--sc-encre-secondaire); }
+  `,
 })
 export default class Ordonnances {
   private readonly portail = inject(PortailService);
   protected readonly session = inject(SessionService);
+  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Ordonnances' }];
   protected readonly actives = signal(true);
   protected readonly ordonnances = signal<Ordonnance[]>([]);
 
