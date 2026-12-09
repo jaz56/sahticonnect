@@ -1,0 +1,12 @@
+# Service : FastAPI (ASGI) servi par uvicorn
+fastapi==0.166.0
+uvicorn==0.56.0
+pydantic==2.14.4
+# Appels à la gateway (async)
+httpx==0.29.0
+# Vérification des jetons Keycloak (RS256, JWKS)
+pyjwt[crypto]==2.15.1
+# Mode IA : SDK officiel de l'API Claude
+anthropic==2.18.0
+# Fuseau Africa/Tunis (zoneinfo) aussi sous Windows
+tzdata==2026.6

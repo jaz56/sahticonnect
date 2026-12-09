@@ -1,0 +1,10 @@
+# Contexte = racine du dépôt : on n'envoie au build que ce dont l'image a besoin
+*
+!assistant-service/requirements.txt
+!assistant-service/requirements-dev.txt
+!assistant-service/pytest.ini
+!assistant-service/assistant/**
+!assistant-service/tests/**
+!docs/openapi/assistant.yaml
+**/__pycache__
+**/*.pyc
