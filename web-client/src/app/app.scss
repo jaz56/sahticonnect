@@ -172,6 +172,7 @@
   // boutons de la barre à 40 px, comme le sélecteur de patient (bords bas alignés)
   --mat-button-text-container-height: 40px;
   --mat-button-filled-container-height: 40px;
+  --mat-button-outlined-container-height: 40px;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -207,6 +208,11 @@
 
   // pas de zone d'aide sous le sélecteur de la barre : bords bas alignés avec les boutons voisins
   ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
+}
+
+// écran étroit : la barre passe à 8 px entre éléments ; le bouton garde 12 px avec le sélecteur voisin
+.bouton-assistant {
+  flex: none;
 }
 
 .separateur {
@@ -292,6 +298,14 @@
 
   .choix-patient {
     width: 128px;
+  }
+
+  .barre-haut .bouton-assistant {
+    margin-inline-start: var(--sc-e-4);
+    min-width: 40px;
+    padding-inline: var(--sc-e-8);
+
+    mat-icon { margin: 0; }
   }
 
   .libelle-court,

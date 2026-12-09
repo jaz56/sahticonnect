@@ -11,6 +11,7 @@ import { CompteDemo, prochainJourOuvre } from './outils';
  *   LIBELLE    : un champ sans libellé visible au-dessus (libellé flottant ou placeholder seul) ;
  *   DEFILEMENT : la page défile horizontalement ;
  *   DEBORDEMENT: un texte dépasse de son conteneur.
+ * Le panneau de l'assistant est contrôlé ouvert (suggestions, réponse, carte d'action) pour chaque compte connecté.
  * Le rapport complet (toutes les violations) est écrit dans test-results/mise-en-page/<compte>-<largeur>.txt.
  *   npx playwright test mise-en-page
  */
@@ -39,9 +40,26 @@ const PATIENT: Ecran[] = [
   { nom: 'ambulance', url: '/patient/ambulance' },
 ];
 
+/** Panneau de l'assistant ouvert, après une question (réponse avec ligne technique et, si proposée, carte d'action). */
+function assistant(question: string): Ecran {
+  return {
+    nom: 'assistant', url: '/', apres: async (p) => {
+      await p.getByTestId('ouvrir-assistant').click();
+      await p.getByTestId('suggestion').first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+      await p.getByTestId('question-assistant').fill(question);
+      await p.getByTestId('envoyer-question').click();
+      await p.getByTestId('appel-outil').first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+    },
+  };
+}
+
 const ECRANS: Record<string, { compte: CompteDemo | null; ecrans: Ecran[] }> = {
   deconnecte: { compte: null, ecrans: [{ nom: 'accueil', url: '/' }] },
-  ahmed: { compte: 'ahmed', ecrans: [...PATIENT, { nom: 'acces-refuse', url: '/medecin/tableau-de-bord' }] },
+  ahmed: {
+    compte: 'ahmed',
+    ecrans: [...PATIENT, { nom: 'acces-refuse', url: '/medecin/tableau-de-bord' },
+      assistant(`Je voudrais un rendez-vous avec le Dr Chaabane le ${prochainJourOuvre(9)}`)],
+  },
   'dr.chaabane': {
     compte: 'dr.chaabane',
     ecrans: [
@@ -49,6 +67,7 @@ const ECRANS: Record<string, { compte: CompteDemo | null; ecrans: Ecran[] }> = {
       { nom: 'tableau-de-bord', url: '/medecin/tableau-de-bord' },
       { nom: 'fiche-patient', url: '/medecin/patients/PAT-0001' },
       { nom: 'alertes-direct', url: '/medecin/alertes' },
+      assistant('Quelles alertes ne sont pas résolues ?'),
     ],
   },
   admin: {
@@ -60,6 +79,7 @@ const ECRANS: Record<string, { compte: CompteDemo | null; ecrans: Ecran[] }> = {
       { nom: 'cnam-comparer', url: '/admin/cnam', apres: async (p) => { await p.getByRole('tab', { name: 'comparerGaranties' }).click(); } },
       { nom: 'cnam-historique', url: '/admin/cnam', apres: async (p) => { await p.getByRole('tab', { name: 'consulterHistorique' }).click(); } },
       { nom: 'cnam-emettre', url: '/admin/cnam', apres: async (p) => { await p.getByRole('tab', { name: 'emettreFeuilleDeSoins' }).click(); } },
+      assistant('Comparer les garanties pour PAT-0003'),
     ],
   },
 };
@@ -162,9 +182,10 @@ function controler(): string[] {
   // ---------- DEBORDEMENT : un TEXTE dépasse de son conteneur ----------
   // On mesure chaque nœud de texte (pas les éléments internes de Material) : il ne doit pas dépasser le bloc qui le
   // contient, sauf s'il est volontairement coupé (overflow hidden/auto, troncature avec infobulle).
-  const contenu = document.querySelector('main') ?? document.body;
-  const marcheur = document.createTreeWalker(contenu, NodeFilter.SHOW_TEXT);
   const signales = new Set<Element>();
+  const zones = [document.querySelector('main') ?? document.body, document.querySelector('app-panneau-assistant')].filter((z): z is Element => !!z);
+  for (const contenu of zones) {
+  const marcheur = document.createTreeWalker(contenu, NodeFilter.SHOW_TEXT);
   for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
     if (!(n.textContent ?? '').trim() || !n.parentElement || !visible(n.parentElement)) continue;
     if (n.parentElement.closest('svg, .cdk-overlay-container, .cdk-visually-hidden, .sc-masque')) continue;
@@ -186,6 +207,7 @@ function controler(): string[] {
       signales.add(conteneur);
       violations.push(`DEBORDEMENT texte « ${(n.textContent ?? '').trim().slice(0, 40)} » dépasse ${nommer(conteneur)} de ${Math.round(Math.max(rt.right - rc.right, rc.left - rt.left))} px`);
     }
+  }
   }  return [...new Set(violations)];
 }
 

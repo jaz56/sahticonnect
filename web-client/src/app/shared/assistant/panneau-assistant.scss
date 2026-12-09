@@ -1,0 +1,199 @@
+// Panneau latéral droit, sous la barre du haut (qui reste visible avec son bouton « Assistant »), au-dessus du
+// contenu (ombre réservée aux éléments flottants) ; toute la largeur sur téléphone.
+:host {
+  position: fixed;
+  top: var(--sc-hauteur-barre-haut);
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  width: min(440px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--sc-surface);
+  border-left: var(--sc-trait) solid var(--sc-bordure);
+  box-shadow: var(--sc-ombre-flottante);
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-e-12);
+  flex: none;
+  height: 56px;                 // boutons à 12 px au moins de ceux de la barre du haut, juste au-dessus
+  padding: 0 var(--sc-e-8) 0 var(--sc-e-24);
+  border-bottom: var(--sc-trait) solid var(--sc-bordure);
+}
+
+.titre {
+  margin: 0;
+  font-size: var(--sc-t-15);
+  line-height: var(--sc-lh-15);
+  font-weight: var(--sc-graisse-forte);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--sc-encre);
+}
+
+.badge-mode {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--sc-e-8);
+  border-radius: var(--sc-rayon-badge);
+  background: var(--sc-neutre-pale);
+  color: var(--sc-neutre);
+  font-size: var(--sc-t-12);
+  line-height: var(--sc-lh-12);
+  font-weight: var(--sc-graisse-forte);
+  white-space: nowrap;
+
+  &.ia {
+    background: var(--sc-accent-pale);
+    color: var(--sc-accent);
+  }
+}
+
+.espace { flex: 1; }
+
+// ---------- Fil de la conversation ----------
+.fil {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sc-e-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-16);
+  background: var(--sc-fond);
+}
+
+.accueil {
+  color: var(--sc-encre-secondaire);
+
+  p { margin: 0 0 var(--sc-e-16); }
+}
+
+.suggestions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sc-e-12);
+
+  .suggestion {
+    height: auto;
+    min-height: var(--sc-bouton-hauteur);
+    max-width: 100%;
+    padding-block: var(--sc-e-8);
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+.message {
+  max-width: 100%;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-8);
+  min-width: 0;
+
+  &.utilisateur {
+    align-self: flex-end;
+    max-width: 85%;
+
+    .texte {
+      padding: var(--sc-e-8) var(--sc-e-12);
+      border-radius: var(--sc-rayon);
+      background: var(--sc-accent-pale);
+      color: var(--sc-encre);
+    }
+  }
+}
+
+.texte {
+  margin: 0;
+  white-space: pre-line;        // retours à la ligne du service conservés, espaces de fin de ligne supprimés
+  overflow-wrap: anywhere;
+  color: var(--sc-encre);
+
+  &.attente { color: var(--sc-encre-tertiaire); }
+}
+
+.erreur {
+  margin: 0;
+  color: var(--sc-critique);
+  overflow-wrap: anywhere;
+}
+
+// ligne technique : discrète, monospace, une par appel réel à un service
+.ligne-appel {
+  margin: 0;
+  font-family: var(--sc-police-mono);
+  font-size: var(--sc-t-12);
+  line-height: var(--sc-lh-12);
+  color: var(--sc-encre-tertiaire);
+  overflow-wrap: anywhere;
+
+  &.echec { color: var(--sc-critique); }
+}
+
+// ---------- Carte d'action ----------
+.carte-action {
+  padding: var(--sc-e-16);
+  border: var(--sc-trait) solid var(--sc-bordure);
+  border-left: 3px solid var(--sc-accent);
+  border-radius: var(--sc-rayon);
+  background: var(--sc-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-12);
+  min-width: 0;
+
+  p { margin: 0; overflow-wrap: anywhere; }
+}
+
+.resume { font-weight: var(--sc-graisse-forte); color: var(--sc-encre); }
+
+.details {
+  margin: 0;
+  display: grid;
+  gap: var(--sc-e-4);
+
+  div { display: grid; grid-template-columns: minmax(80px, 35%) minmax(0, 1fr); gap: var(--sc-e-8); }
+  dt { color: var(--sc-encre-secondaire); font-size: var(--sc-t-12); line-height: var(--sc-lh-14); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+
+.expiration { font-size: var(--sc-t-12); line-height: var(--sc-lh-12); color: var(--sc-encre-tertiaire); }
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sc-e-12);
+}
+
+.resultat {
+  .statut { font-weight: var(--sc-graisse-forte); margin-right: var(--sc-e-4); }
+
+  &.etat-EXECUTEE .statut { color: var(--sc-accent); }
+  &.etat-ECHEC .statut, &.etat-REFUSEE .statut { color: var(--sc-critique); }
+  &.etat-ANNULEE .statut { color: var(--sc-neutre); }
+}
+
+// ---------- Saisie ----------
+.saisie {
+  flex: none;
+  display: flex;
+  flex-direction: column;      // bouton sous le champ (une zone de 2 lignes n'a pas la hauteur d'un bouton)
+  gap: var(--sc-e-12);
+  padding: var(--sc-e-16);
+  border-top: var(--sc-trait) solid var(--sc-bordure);
+  background: var(--sc-surface);
+
+  button { align-self: flex-end; }
+
+  textarea { resize: none; }
+}

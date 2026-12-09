@@ -14,6 +14,7 @@ import { provideAuthentification } from './core/auth/auth.config';
 import { provideGraphQl } from './core/graphql/graphql.provider';
 import { provideApi as provideApiPortail } from './api/portail';
 import { provideApi as provideApiOrchestrateur } from './api/orchestrateur';
+import { provideApi as provideApiAssistant } from './api/assistant';
 
 registerLocaleData(localeFrTn);
 
@@ -29,6 +30,7 @@ export const appConfig: ApplicationConfig = {
     // clients REST générés depuis les contrats OpenAPI, branchés sur la gateway
     provideApiPortail(environment.portailUrl),
     provideApiOrchestrateur(environment.orchestrateurUrl),
+    provideApiAssistant(environment.assistantUrl),
     provideGraphQl(),
     // français, formats tunisiens : 24/11/2026 14:30, heure de Tunis (UTC+1, sans heure d'été)
     { provide: LOCALE_ID, useValue: 'fr-TN' },

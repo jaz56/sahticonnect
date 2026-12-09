@@ -146,7 +146,26 @@ Une base PostgreSQL par service (database-per-service).
     statistiques et graphiques, fiche patient avec courbes de constantes).
   - Si elle est appliquée : les statistiques issues de l'orchestrateur (délai alerte → intervention, durées des étapes)
     restent réservées à ADMIN (matrice de la gateway inchangée) ; les autres viennent du GraphQL existant.
-- [ ] Prochain chantier : bonus 4, `assistant-service` (FastAPI)
+- [x] Bonus 4 : `assistant-service` (FastAPI, Python 3.12, port 8086, contrat `docs/openapi/assistant.yaml`)
+  - Appelle les services UNIQUEMENT via la gateway, avec le jeton de l'utilisateur (relais) : jamais plus de droits que lui.
+    Jeton vérifié par le JWKS Keycloak (même issuer/audience que la gateway) ; patient = claim `patient_id`, jamais le message.
+  - Outils par rôle : PATIENT REST portail (mes_prochains_rdv, creneaux_disponibles, prendre_rdv*, annuler_rdv*,
+    mes_ordonnances_actives, suivi_ambulance) ; MEDECIN GraphQL (resume_patient, patients_a_risque, alertes_non_resolues,
+    resoudre_alerte*) ; ADMIN REST orchestrateur (workflows_en_echec, detail_workflow, relancer_workflow*) + SOAP CNAM
+    (verifier_droits_cnam, comparer_garanties, historique_cnam). * = action : seulement proposée (actionId aléatoire,
+    usage unique, lié à l'utilisateur, 5 min) ; exécutée par POST /actions/{id}/confirmer (bouton), jamais par « oui ».
+  - Résultats d'outils = DONNÉES (enveloppe JSON `nature`, textes suspects signalés + audit INJECTION_SUSPECTEE).
+    Audit JSON (logger `assistant.audit`) avec correlationId ; limite 20 requêtes/min/utilisateur (429 + Retry-After).
+  - Deux moteurs : IA si ANTHROPIC_API_KEY (Claude, tool use, streaming, `ASSISTANT_MODEL`, défaut claude-haiku-5-5),
+    sinon règles (mots-clés FR + extraction PAT-/WF-/ALR-/dates) ; panne de l'API → même message en mode règles,
+    IA suspendue 60 s. Mode visible dans /health et dans l'UI.
+  - Gateway : `/api/assistant/**` pour les 3 rôles, SSE des messages sans timeout, GET /api/assistant/health public.
+    Compose : conteneur `assistant` (256m, non root), la gateway l'attend (pas l'inverse). 10 conteneurs.
+  - Angular : bouton « Assistant » de la barre du haut → `PanneauAssistant` (SSE fetch-event-source, cartes d'action,
+    ligne « via GraphQL · dashboard-medical · 84 ms », badge du mode) ; couvert par `e2e/mise-en-page.e2e.ts`.
+  - Tests : 175 pytest (respx), Vitest, Playwright `e2e/assistant.e2e.ts` (mode règles).
+  - Besoin de contrat signalé, NON appliqué : pas d'endpoint listant les missions d'ambulance d'un patient
+    (`GET /urgences/ambulances?patientId=`) ; `suivi_ambulance` exige donc un identifiant AMB-….
 - [ ] Étape 8 : tests et documentation
 
 Ordre de réalisation : 7 → 5 → 6 → bonus (Keycloak) → 8.

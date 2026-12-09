@@ -34,7 +34,16 @@ Une route hors de ses rôles mène à l'écran **« Accès refusé »**. Comptes
 | GraphQL (dashboard) | Apollo Angular : un service par opération (`FichePatientGQL`…) ; HTTP pour les queries et mutations, **WebSocket** (`graphql-ws`) pour les subscriptions | `docs/graphql/dashboard-medical.graphqls` + `src/app/graphql/*.graphql` → graphql-codegen |
 | SOAP (CNAM) | `CnamSoapService` : enveloppes XML construites dans l'ordre des `xs:sequence`, réponses et Faults lues avec `DOMParser` | types écrits à la main d'après `docs/wsdl/dossier-cnam.xsd` (`cnam.types.ts`) |
 | SSE (orchestrateur) | `FluxWorkflowsService` : `@microsoft/fetch-event-source` (en-tête `Authorization`) encapsulé dans un Observable, reconnexion automatique avec un jeton frais | – |
+| REST + SSE (assistant) | `AssistantConversation` : message en `POST` lu en SSE avec `@microsoft/fetch-event-source` (texte au fil de l'eau, `outil_appele`, `action_proposee`), sans reconnexion (le message serait renvoyé) ; confirmation et annulation par le client généré | `docs/openapi/assistant.yaml` → openapi-generator |
 | gRPC (telemetrie) | **non consommé directement** : le navigateur ne parle pas gRPC. Les constantes arrivent par GraphQL (le dashboard appelle telemetrie), les alertes par la subscription `nouvelleAlerte` | – |
+
+### Assistant (bonus 4)
+
+Bouton « Assistant » dans la barre du haut, sur toutes les pages (rôles connectés). Le panneau s'ouvre à droite
+(plein écran sur téléphone, Échap le ferme) : suggestions du rôle, réponses en flux, une ligne technique discrète par
+appel réel (« via GraphQL · dashboard-medical · 84 ms »), cartes d'action avec « Confirmer » / « Annuler » puis le
+résultat, badge « Mode IA » ou « Mode règles » (avec la raison en infobulle quand l'IA est en pause). La conversation
+est effacée au changement d'utilisateur. Voir [assistant-service](../assistant-service/README.md).
 
 ### Authentification
 
@@ -86,7 +95,7 @@ Prises par Playwright contre la stack Docker (`npm run captures`), dans [`docs/c
 Le client n'a pas de contrat propre : il est **généré depuis ceux des services** (`docs/`, source de vérité).
 
 ```powershell
-npm run generate:api       # docs/openapi/portail-patient.yaml, orchestrateur.yaml → src/app/api/ (openapi-generator 7.16.0)
+npm run generate:api       # docs/openapi/portail-patient.yaml, orchestrateur.yaml, assistant.yaml → src/app/api/ (openapi-generator 7.16.0)
 npm run generate:graphql   # docs/graphql/dashboard-medical.graphqls + src/app/graphql/*.graphql → src/app/graphql/generated.ts
 npm run generate           # les deux (lancé automatiquement avant start, build et test)
 ```
@@ -116,7 +125,8 @@ Avec Docker, le client fait partie de la stack : `docker compose up --build -d`,
 ## Tester
 
 ```powershell
-npm test                   # 40 tests unitaires (Vitest) :
+npm test                   # 44 tests unitaires (Vitest) :
+                           #  - assistant : POST + Bearer, texte en flux, appels et cartes d'action, confirmation, 410 et 429 ;
                            #  - CnamSoapService : enveloppes des 4 opérations, réponses, Fault Client, Fault de la gateway, transport ;
                            #  - intercepteur d'erreurs : schéma Erreur, X-Correlation-Id, details par champ, SANS_NOTIFICATION ;
                            #  - intercepteur de jeton : Bearer vers la gateway seulement, pas sur /actuator/health ni vers Keycloak ;
@@ -131,6 +141,8 @@ npm run e2e                # connexion par la vraie page Keycloak, puis : ahmed 
                            # ahmed → écran médecin « Accès refusé », dossier PAT-0002 → 403 (même avec X-Patient-Id forgé) ;
                            # dr.chaabane voit l'alerte en direct (WebSocket ?access_token) → FACTUREE chez admin (SSE) ;
                            # admin : saga d'escalade
+npx playwright test assistant   # assistant en mode règles : ahmed (RDV lus puis pris et confirmé), dr.chaabane (patients
+                           # à risque, GraphQL), admin (workflow mis en échec en arrêtant portail-patient, puis relancé)
 npm run captures           # régénère docs/captures/
 ```
 

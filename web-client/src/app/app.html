@@ -79,6 +79,11 @@
           </mat-select>
         </mat-form-field>
       }
+      <button mat-stroked-button type="button" class="bouton-assistant" (click)="assistant.basculer()" data-testid="ouvrir-assistant"
+              aria-controls="panneau-assistant" [attr.aria-expanded]="assistant.ouvert()">
+        <mat-icon aria-hidden="true">forum</mat-icon>
+        @if (etroit()) { <span class="cdk-visually-hidden">Assistant</span> } @else { Assistant }
+      </button>
       <span class="separateur" aria-hidden="true"></span>
       <span class="utilisateur" data-testid="utilisateur" [matTooltip]="u.login + ' (' + u.roles.join(', ') + ')'">
         @if (!etroit()) { <span class="nom">{{ u.nom }}</span> }
@@ -96,3 +101,8 @@
     <router-outlet />
   </main>
 </div>
+
+<!-- Assistant : ouvert depuis la barre du haut, sur n'importe quelle page -->
+@if (auth.utilisateur() && assistant.ouvert()) {
+  <app-panneau-assistant id="panneau-assistant" />
+}

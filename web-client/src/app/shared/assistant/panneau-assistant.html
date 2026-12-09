@@ -1,0 +1,83 @@
+<header class="entete">
+  <h2 id="titre-assistant" class="titre">Assistant</h2>
+  <span class="badge-mode" [class.ia]="conv.mode() === 'IA'" data-testid="mode-assistant"
+        [matTooltip]="conv.raison() ? 'Mode règles : ' + conv.raison() : (conv.mode() === 'IA' ? 'Réponses rédigées par Claude, à partir des services' : 'Reconnaissance de mots-clés, sans IA')">
+    {{ libelleMode(conv.mode()) }}
+  </span>
+  <span class="espace"></span>
+  <button mat-icon-button type="button" (click)="conv.nouvelleConversation()" aria-label="Nouvelle conversation"
+          matTooltip="Nouvelle conversation" data-testid="nouvelle-conversation">
+    <mat-icon>restart_alt</mat-icon>
+  </button>
+  <button mat-icon-button type="button" (click)="conv.ouvert.set(false)" aria-label="Fermer l'assistant" data-testid="fermer-assistant">
+    <mat-icon>close</mat-icon>
+  </button>
+</header>
+
+<div class="fil" #fil aria-live="polite" aria-relevant="additions text">
+  @if (conv.messages().length === 0) {
+    <div class="accueil">
+      <p>Posez une question sur vos données SahtiConnect. L'assistant interroge les services avec vos droits ;
+        il ne donne aucun conseil médical et ne modifie rien sans votre confirmation.</p>
+      @if (conv.suggestions().length > 0) {
+        <p class="sc-titre-section">Suggestions</p>
+        <ul class="suggestions">
+          @for (s of conv.suggestions(); track s) {
+            <li><button mat-stroked-button type="button" class="suggestion" data-testid="suggestion" (click)="envoyer(s)">{{ s }}</button></li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @for (m of conv.messages(); track m.id) {
+    <div class="message" [class.utilisateur]="m.auteur === 'utilisateur'" [attr.data-testid]="m.auteur === 'utilisateur' ? 'message-utilisateur' : 'message-assistant'">
+      @if (m.texte) {
+        <p class="texte">{{ m.texte }}</p>
+      } @else if (m.enCours) {
+        <p class="texte attente" aria-label="Réponse en cours">Recherche en cours…</p>
+      }
+      @if (m.erreur) {
+        <p class="erreur" role="alert">{{ m.erreur }}</p>
+      }
+      @for (a of m.appels; track $index) {
+        <p class="ligne-appel" [class.echec]="!a.succes" data-testid="appel-outil" [attr.title]="a.outil">{{ ligneAppel(a) }}</p>
+      }
+      @for (c of m.actions; track c.actionId) {
+        <section class="carte-action" data-bloc data-testid="carte-action" [attr.aria-label]="'Action : ' + c.resume">
+          <p class="resume">{{ c.resume }}</p>
+          <dl class="details">
+            @for (d of c.details | keyvalue: ordreServeur; track d.key) {
+              <div><dt>{{ d.key }}</dt><dd>{{ d.value }}</dd></div>
+            }
+          </dl>
+          @if (c.etat === 'PROPOSEE' || c.etat === 'ENVOI') {
+            <p class="expiration">Rien n'est modifié avant confirmation. Valable jusqu'à {{ heure(c.expireLe) }}.</p>
+            <div class="boutons">
+              <button mat-flat-button type="button" data-testid="confirmer-action" [disabled]="c.etat === 'ENVOI'" (click)="conv.confirmer(c.actionId)">Confirmer</button>
+              <button mat-stroked-button type="button" data-testid="annuler-action" [disabled]="c.etat === 'ENVOI'" (click)="conv.annuler(c.actionId)">Annuler</button>
+            </div>
+          } @else {
+            <p class="resultat" [class]="'resultat etat-' + c.etat" data-testid="resultat-action">
+              <span class="statut">{{ libelleResultat(c) }}</span> {{ c.message }}
+            </p>
+            @if (c.appel) {
+              <p class="ligne-appel" [class.echec]="!c.appel.succes" data-testid="appel-outil">{{ ligneAppel(c.appel) }}</p>
+            }
+          }
+        </section>
+      }
+    </div>
+  }
+</div>
+
+<form class="saisie" data-bloc (submit)="$event.preventDefault(); envoyer()">
+  <app-champ libelle="Votre question" pour="question-assistant">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <textarea matInput #champ id="question-assistant" data-testid="question-assistant" rows="2" maxlength="2000"
+                [ngModel]="saisie()" (ngModelChange)="saisie.set($event)" name="question" (keydown)="touche($event)"
+                placeholder="Ex. : quels sont mes prochains rendez-vous ?"></textarea>
+    </mat-form-field>
+  </app-champ>
+  <button mat-flat-button type="submit" data-testid="envoyer-question" [disabled]="!saisie().trim() || conv.enCours()">Envoyer</button>
+</form>

@@ -10,7 +10,7 @@ dans les conteneurs.
 ```powershell
 git clone https://github.com/jaz56/sahticonnect.git; cd sahticonnect
 Copy-Item .env.example .env                       # mots de passe de démo (fichier ignoré par git)
-docker compose up --build -d --wait               # 1er build : 5 à 10 min ; rend la main quand les 9 conteneurs sont healthy
+docker compose up --build -d --wait               # 1er build : 5 à 10 min ; rend la main quand les 10 conteneurs sont healthy
 powershell -ExecutionPolicy Bypass -File .\docs\tests\e2e\demo.ps1 -Docker -ViaGateway   # démo de bout en bout
 ```
 
@@ -34,8 +34,9 @@ Le détail des comptes est dans [Utilisateurs de démo](#sécurité-bonus--keycl
 | **Bonus 1** | Saga d'escalade avec compensation (ÉLEVÉE puis CRITIQUE → RDV annulé, feuille annulée, fiche compensée) | [orchestrateur-service](orchestrateur-service/README.md) |
 | **Bonus 2** | Sécurité Keycloak : OIDC Authorization Code + PKCE, JWT vérifié par la gateway, rôles, contrôle d'appartenance | [Sécurité](#sécurité-bonus--keycloak-oidc-et-jwt) |
 | **Bonus 3** | Identifiant de corrélation dans tous les services (HTTP et gRPC), propagé sur chaque appel, même format de journal | [Suivre une requête](#suivre-une-requête-dans-tous-les-services-bonus) |
+| **Bonus 4** | Assistant conversationnel (FastAPI) : outils par rôle sur les 3 protocoles via la gateway, jeton relayé, actions confirmées, mode IA (Claude) ou mode règles hors ligne | [assistant-service](assistant-service/README.md) |
 | **Interface** | Système de design « dossier clinique » (tokens, Material 3 personnalisé, primitives de mise en page), thème Keycloak assorti, favicon, contrôle automatique de la mise en page | [README du client web](web-client/README.md#système-de-design) |
-| **Tests** | `mvnw verify` par service, Vitest, Playwright (12 tests contre la stack), scripts PowerShell par protocole | [Tester](#tester) |
+| **Tests** | `mvnw verify` par service, Vitest, Playwright (15 tests contre la stack), pytest (assistant), scripts PowerShell par protocole | [Tester](#tester) |
 
 ## Contrats et captures
 
@@ -44,7 +45,7 @@ Les contrats de [`docs/`](docs/) sont la **source de vérité** : le code de cha
 | Protocole | Contrat |
 |---|---|
 | SOAP | [`docs/wsdl/dossier-cnam.xsd`](docs/wsdl/dossier-cnam.xsd) (contrat), [`docs/wsdl/dossier-cnam.wsdl`](docs/wsdl/dossier-cnam.wsdl) (exporté) |
-| REST | [`docs/openapi/portail-patient.yaml`](docs/openapi/portail-patient.yaml), [`docs/openapi/orchestrateur.yaml`](docs/openapi/orchestrateur.yaml) |
+| REST | [`docs/openapi/portail-patient.yaml`](docs/openapi/portail-patient.yaml), [`docs/openapi/orchestrateur.yaml`](docs/openapi/orchestrateur.yaml), [`docs/openapi/assistant.yaml`](docs/openapi/assistant.yaml) (SSE) |
 | GraphQL | [`docs/graphql/dashboard-medical.graphqls`](docs/graphql/dashboard-medical.graphqls) |
 | gRPC | [`docs/proto/telemetrie.proto`](docs/proto/telemetrie.proto) |
 
@@ -79,9 +80,13 @@ Chaque service a sa propre base de données (*database-per-service*).
  Présentation              web-client (Angular) :4200   un écran par rôle : patient, médecin, admin
                                      │ HTTP + WebSocket + SSE (un seul hôte : http://localhost:8080)
  Point d'entrée              api-gateway :8080   JWT (Keycloak :8180), CORS, X-Correlation-Id, timeouts, circuit breakers
-              ┌──────────────┬───────┴──────┬─────────────────────┐
-              ▼ /api/portail ▼ /api/graphql ▼ /api/orchestrateur  ▼ /api/cnam/ws
-              REST           GraphQL + WS   REST + SSE            SOAP + WSDL   (gRPC : non exposé)
+              ┌──────────────┬───────┴──────┬─────────────────────┬──────────────────┐
+              ▼ /api/portail ▼ /api/graphql ▼ /api/orchestrateur  ▼ /api/cnam/ws     ▼ /api/assistant
+              REST           GraphQL + WS   REST + SSE            SOAP + WSDL       REST + SSE
+                                                                                    assistant-service :8086 (FastAPI)
+                                                                                    rappelle la gateway avec le MÊME
+                                                                                    jeton : REST, GraphQL, SOAP
+                                                                                    (gRPC : non exposé)
  Services       portail-patient            dashboard-medical ──── gRPC DernieresMesures ───► telemetrie
                 REST :8082                 GraphQL :8083     ──── SOAP historique, droits ─► dossier-cnam
                 RDV, ordonnances,          vue consolidée
@@ -108,7 +113,8 @@ Chaque service a sa propre base de données (*database-per-service*).
 | orchestrateur | dashboard-medical-service | GraphQL `enregistrerAlerte`, `creerIntervention`, `mettreAJourIntervention` | Fiche de suivi du médecin |
 | dashboard-medical-service | telemetrie-service | gRPC `DernieresMesures` (unaire) | Constantes affichées |
 | dashboard-medical-service | dossier-cnam-service | SOAP `consulterHistorique`, `verifierDroitsCNAM` | Historique et couverture |
-| client web (navigateur) | api-gateway | HTTP, WebSocket, SSE | Point d'entrée unique, relayé vers portail, dashboard, orchestrateur, CNAM |
+| client web (navigateur) | api-gateway | HTTP, WebSocket, SSE | Point d'entrée unique, relayé vers portail, dashboard, orchestrateur, CNAM, assistant |
+| assistant-service | api-gateway | REST, GraphQL, SOAP (jeton de l'utilisateur) | Outils de l'assistant : jamais plus de droits que l'utilisateur |
 
 Le client web ne parle **qu'à la gateway**. gRPC n'est pas exposé au navigateur, qui ne sait pas le parler :
 les alertes lui arrivent par la subscription GraphQL `nouvelleAlerte` et l'avancement des workflows par le flux SSE.
@@ -134,6 +140,7 @@ Le diagramme de séquence est dans le [README de l'orchestrateur](orchestrateur-
 | capteur-simulator | Python grpcio | – | ✅ | [README](capteur-simulator/README.md) | [proto](docs/proto/telemetrie.proto) |
 | orchestrateur-service | REST + SSE, clients des 4 protocoles | 8085 | ✅ | [README](orchestrateur-service/README.md) | [OpenAPI](docs/openapi/orchestrateur.yaml) |
 | api-gateway | Spring Cloud Gateway (WebFlux) | 8080 | ✅ | [README](api-gateway/README.md) | expose les contrats des services sous `/api/…` |
+| assistant-service | REST + SSE (FastAPI, Python 3.12) | 8086 | ✅ | [README](assistant-service/README.md) | [OpenAPI](docs/openapi/assistant.yaml) |
 | web-client | Angular 22 + Material + Apollo | 4200 | ✅ | [README](web-client/README.md) | clients générés depuis `docs/openapi` et `docs/graphql` |
 
 Les contrats de `docs/` sont la **source de vérité**. Chaque service en garde une copie identique, à partir de
@@ -209,8 +216,8 @@ Le dashboard démarre aussi sans les autres services. Les champs distants valent
 
 ## Lancer avec Docker
 
-[`docker-compose.yml`](docker-compose.yml) démarre **9 conteneurs** avec **une seule commande** : le client web,
-l'API Gateway, Keycloak, les 5 services et PostgreSQL, sur les mêmes ports qu'en local (le capteur est un 10e
+[`docker-compose.yml`](docker-compose.yml) démarre **10 conteneurs** avec **une seule commande** : le client web,
+l'API Gateway, Keycloak, les 5 services, l'assistant et PostgreSQL, sur les mêmes ports qu'en local (le capteur est un 11e
 conteneur, éphémère, lancé à la demande). **En production, seul le port 8080 (gateway) serait publié** : les ports
 des services ne le sont ici que pour le développement et les tests en accès direct.
 
@@ -222,6 +229,7 @@ des services ne le sont ici que pour le développement et les tests en accès di
 | `telemetrie` | `telemetrie-service` | 9090 | `grpc_health_probe` (gRPC `Health/Check`) |
 | `dashboard-medical` | `dashboard-medical-service` | 8083 | `GET /actuator/health` |
 | `orchestrateur` | `orchestrateur-service` | 8085 | `GET /actuator/health` |
+| `assistant` | `assistant-service` (python:3.12-slim, multi-étapes, utilisateur non root, 256m) | 8086 | `GET /health` (sonde en Python) |
 | `api-gateway` | `api-gateway` | 8080 | `GET /actuator/health` |
 | `web-client` | `web-client` (nginx) | 4200 | `wget http://127.0.0.1/` |
 | `keycloak` | `quay.io/keycloak/keycloak:26.8.2` (realm importé) | 8180 | `GET :9000/health/ready` |
@@ -229,7 +237,8 @@ des services ne le sont ici que pour le développement et les tests en accès di
 
 - **Ordre de démarrage** imposé par `depends_on: condition: service_healthy` :
   `postgres` → `dossier-cnam`, `portail-patient`, `telemetrie` → `dashboard-medical` → `orchestrateur`, qui attend
-  que les 4 autres soient prêts → `api-gateway`, qui attend les 5 services → `web-client`.
+  que les 4 autres soient prêts → `api-gateway`, qui attend les 5 services et l'assistant → `web-client`.
+  L'assistant ne dépend pas de la gateway (il ne l'appelle qu'à la demande) : pas de cycle.
 - **Healthchecks** : un service n'est « healthy » qu'une fois démarré ET ses données de test chargées. Les sondes
   d'actuator incluent `readinessState`. `telemetrie` est un service gRPC pur, sans serveur HTTP : plutôt que
   d'ajouter Tomcat et actuator juste pour la santé, l'image embarque `grpc_health_probe`, qui interroge le service
@@ -244,7 +253,7 @@ des services ne le sont ici que pour le développement et les tests en accès di
 Copy-Item .env.example .env        # puis remplacer les "changer-moi"
 
 # Construire et démarrer (premier build : quelques minutes, Maven télécharge les dépendances)
-docker compose up --build -d --wait   # --wait : rend la main quand les 9 conteneurs sont "healthy"
+docker compose up --build -d --wait   # --wait : rend la main quand les 10 conteneurs sont "healthy"
 docker compose ps                     # état et healthchecks ; puis http://localhost:4200
 
 # Logs
@@ -500,7 +509,9 @@ jeton Keycloak avec le client `scripts` ([`docs/tests/jeton-keycloak.ps1`](docs/
 | GraphQL | [`docs/tests/graphql/tester-graphql.ps1`](docs/tests/graphql/tester-graphql.ps1) | Queries, mutations, erreurs et une subscription en WebSocket |
 | Orchestrateur | [`docs/tests/orchestrateur/tester-orchestrateur.ps1`](docs/tests/orchestrateur/tester-orchestrateur.ps1) | Déclenchement manuel, suivi des étapes, idempotence, relance, erreurs |
 | Bout en bout | [`docs/tests/e2e/demo.ps1`](docs/tests/e2e/demo.ps1) | Capteur → telemetrie → orchestrateur → CNAM, portail, dashboard |
-| Client web | `cd web-client; npm test` | 40 tests unitaires (Vitest) : SOAP, intercepteurs (erreurs, jeton), gardes de rôle, SSE, fusion liste REST + flux SSE, pipe DT, fiche partielle, frise |
+| Assistant | `cd assistant-service; .venv\Scripts\python -m pytest -q` (ou `docker build -f assistant-service/Dockerfile --target tests .`) | 175 tests : contrat, jetons, rôles, chaque outil (gateway simulée), confirmation, injection de prompt, mode règles (15+ phrases par rôle), mode IA et bascule |
+| Client web | `cd web-client; npx playwright test assistant` | Assistant en mode règles : ahmed lit ses RDV puis en prend un (confirmé) ; dr.chaabane, patients à risque ; admin relance un workflow en échec |
+| Client web | `cd web-client; npm test` | 44 tests unitaires (Vitest) : assistant (SSE, confirmation, erreurs), SOAP, intercepteurs (erreurs, jeton), gardes de rôle, SSE, fusion liste REST + flux SSE, pipe DT, fiche partielle, frise |
 | Client web | `cd web-client; npx playwright test mise-en-page` | Mise en page de TOUS les écrans des 3 rôles, à 1440 et 390 px : échoue si deux champs ou boutons voisins sont à moins de 12 px, si un champ et un bouton d'une même ligne ne sont pas alignés, si un élément interactif est à moins de 16 px du bord de son bloc, si un champ n'a pas de libellé au-dessus, si la page défile horizontalement ou si un texte déborde |
 | Client web | `cd web-client; npm run e2e` | Playwright contre la stack Docker, avec connexion Keycloak : ahmed prend un RDV ; ahmed bloqué sur l'écran médecin et sur le dossier d'un autre (403) ; alerte en direct chez dr.chaabane → FACTUREE chez admin ; saga chez admin |
 | Sécurité | `cd api-gateway; .\mvnw.cmd verify` | Matrice rôle × route, 401/403 (JSON et SOAP Fault), X-Patient-Id injecté et usurpation supprimée, jeton WebSocket, routes publiques |
@@ -517,7 +528,7 @@ sahticonnect/
 ├── docker/keycloak/              ← sahticonnect-realm.json : rôles, clients, utilisateurs de démo (importé au démarrage)
 ├── docs/
 │   ├── wsdl/                     ← dossier-cnam.xsd (contrat) + dossier-cnam.wsdl (exporté)
-│   ├── openapi/                  ← portail-patient.yaml, orchestrateur.yaml
+│   ├── openapi/                  ← portail-patient.yaml, orchestrateur.yaml, assistant.yaml
 │   ├── graphql/                  ← dashboard-medical.graphqls
 │   ├── proto/                    ← telemetrie.proto
 │   ├── tests/                    ← soap/, rest/, grpc/, graphql/, orchestrateur/, e2e/ : scripts de test
@@ -529,6 +540,7 @@ sahticonnect/
 ├── orchestrateur-service/        ← REST + clients des 4 protocoles :8085
 ├── api-gateway/                  ← Spring Cloud Gateway :8080 (point d'entrée unique)
 ├── web-client/                   ← Angular :4200 (client unique, n'appelle que la gateway)
+├── assistant-service/           ← FastAPI :8086 (assistant, appelle la gateway)
 └── capteur-simulator/            ← Python (client gRPC)
 ```
 

@@ -11,6 +11,8 @@ import { map } from 'rxjs';
 import { PATIENTS, SessionService } from './core/session.service';
 import { sectionsPour } from './core/navigation';
 import { Authentification } from './core/auth/authentification.service';
+import { AssistantConversation } from './core/assistant/assistant.service';
+import { PanneauAssistant } from './shared/assistant/panneau-assistant';
 
 const LIBELLES_ROLES: Record<string, string> = { ADMIN: 'Administrateur', MEDECIN: 'Médecin', PATIENT: 'Patient' };
 
@@ -23,7 +25,7 @@ const LIBELLES_ROLES: Record<string, string> = { ADMIN: 'Administrateur', MEDECI
   selector: 'app-root',
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive,
-    MatIconModule, MatButtonModule, MatSelectModule, MatFormFieldModule, MatTooltipModule,
+    MatIconModule, MatButtonModule, MatSelectModule, MatFormFieldModule, MatTooltipModule, PanneauAssistant,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -31,6 +33,7 @@ const LIBELLES_ROLES: Record<string, string> = { ADMIN: 'Administrateur', MEDECI
 export class App {
   protected readonly session = inject(SessionService);
   protected readonly auth = inject(Authentification);
+  protected readonly assistant = inject(AssistantConversation);
 
   protected readonly patients = PATIENTS;
   /** Le menu découle des rôles du jeton (plus de sélecteur de rôle). */
@@ -66,6 +69,8 @@ export class App {
   protected echap(): void {
     if (this.menuOuvert()) {
       this.fermerMenu();
+    } else if (this.assistant.ouvert()) {
+      this.assistant.ouvert.set(false);
     }
   }
 }

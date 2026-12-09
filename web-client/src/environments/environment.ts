@@ -14,6 +14,7 @@ export const environment = {
   cnamUrl: `${gatewayUrl}/api/cnam/ws`,
   fluxWorkflowsUrl: `${gatewayUrl}/api/orchestrateur/workflows/flux`,
   santeGatewayUrl: `${gatewayUrl}/actuator/health`,
+  assistantUrl: `${gatewayUrl}/api/assistant`,
   keycloak: {
     /** Issuer PUBLIC du realm (le même que celui validé par la gateway). */
     authority: 'http://localhost:8180/realms/sahticonnect',

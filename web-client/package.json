@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "generate:api": "openapi-generator-cli generate --generator-key portail && openapi-generator-cli generate --generator-key orchestrateur",
+    "generate:api": "openapi-generator-cli generate --generator-key portail && openapi-generator-cli generate --generator-key orchestrateur && openapi-generator-cli generate --generator-key assistant",
     "generate:graphql": "graphql-codegen --config codegen.ts",
     "generate": "npm run generate:api && npm run generate:graphql",
     "prestart": "npm run generate",
