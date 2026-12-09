@@ -19,7 +19,7 @@ Une route hors de ses rôles mène à l'écran **« Accès refusé »**. Comptes
 | Prendre RDV | Patient | REST `/medecins` → `/creneaux` → `POST /rendez-vous` | Médecin → date → créneaux libres → réservation |
 | Mes RDV | Patient | REST `/rendez-vous` (`PUT`, `DELETE`) | Liste, déplacement (créneaux libres du même médecin), annulation |
 | Ordonnances | Patient | REST `/patients/{id}/ordonnances?actives=` | Filtre « actives » |
-| Suivi ambulance | Patient | REST `/urgences/ambulances/{id}` | État d'une mission AMB-…, rafraîchi toutes les 10 s |
+| Suivi ambulance | Patient | REST `/urgences/ambulances?patientId=&enCours=true`, puis `/urgences/ambulances/{id}` | Mission en cours du patient affichée directement (sinon « Aucune mission en cours »), rafraîchie toutes les 10 s ; champ AMB-… facultatif pour suivre une autre mission |
 | Tableau de bord | Médecin | GraphQL `patients(filtre)` | Patients avec badge de risque, filtres service / pathologie / niveau |
 | Fiche patient | Médecin | GraphQL `patient(id)` + `historiqueSoins` + `resoudreAlerte` | **Une seule requête** : profil, couverture (SOAP), constantes (gRPC), alertes, traitements, interventions. Graphique des constantes (Chart.js) rafraîchi toutes les 5 s, historique paginé, bouton « Résoudre » |
 | Alertes en direct | Médecin | GraphQL **subscriptions** (WebSocket) | `nouvelleAlerte` → liste en temps réel + notification colorée ; `nouvelleIntervention` → fiche qui apparaît |
@@ -125,7 +125,7 @@ Avec Docker, le client fait partie de la stack : `docker compose up --build -d`,
 ## Tester
 
 ```powershell
-npm test                   # 44 tests unitaires (Vitest) :
+npm test                   # 47 tests unitaires (Vitest) :
                            #  - assistant : POST + Bearer, texte en flux, appels et cartes d'action, confirmation, 410 et 429 ;
                            #  - CnamSoapService : enveloppes des 4 opérations, réponses, Fault Client, Fault de la gateway, transport ;
                            #  - intercepteur d'erreurs : schéma Erreur, X-Correlation-Id, details par champ, SANS_NOTIFICATION ;
@@ -133,7 +133,8 @@ npm test                   # 44 tests unitaires (Vitest) :
                            #  - gardes de rôle : non connecté → Keycloak, rôle absent → /acces-refuse ; lecture du jeton (rôles, patient_id) ;
                            #  - pipe dt ; flux SSE (en-tête Authorization, reconnexion avec délai croissant et jeton frais, désabonnement) ;
                            #  - fusion liste REST + flux SSE (workflows) : une réponse REST plus ancienne n'écrase pas un état reçu par SSE ;
-                           #  - composants : fiche patient avec réponse partielle (puces), frise du workflow (statuts, relance)
+                           #  - composants : fiche patient avec réponse partielle (puces), frise du workflow (statuts, relance),
+                           #    suivi ambulance (mission en cours sans identifiant, aucune mission, ?mission=AMB-…)
 
 # Bonus Playwright, contre la stack Docker complète (docker compose up -d) ; inclut la saga d'escalade (badge « Compensé »)
 npx playwright install chromium   # une fois
@@ -142,7 +143,8 @@ npm run e2e                # connexion par la vraie page Keycloak, puis : ahmed 
                            # dr.chaabane voit l'alerte en direct (WebSocket ?access_token) → FACTUREE chez admin (SSE) ;
                            # admin : saga d'escalade
 npx playwright test assistant   # assistant en mode règles : ahmed (RDV lus puis pris et confirmé), dr.chaabane (patients
-                           # à risque, GraphQL), admin (workflow mis en échec en arrêtant portail-patient, puis relancé)
+                           # à risque, GraphQL), admin (workflow de démonstration WF-AAAA-900001 en échec → relance
+                           # confirmée → FACTUREE ; aucun service arrêté)
 npm run captures           # régénère docs/captures/
 ```
 

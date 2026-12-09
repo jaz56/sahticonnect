@@ -16,6 +16,7 @@ import tn.sahticonnect.portail.service.model.DemandeAmbulance;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -73,6 +74,18 @@ public class AmbulanceService {
     @Transactional(readOnly = true)
     public MissionAmbulance consulter(String id) {
         return missionRepository.findById(id).orElseThrow(() -> RessourceIntrouvableException.mission(id));
+    }
+
+    /**
+     * Missions d'un patient (ou de tous si {@code patientId} est null), plus récentes d'abord.
+     * {@code enCours} : true → non terminées, false → TERMINEE ou ANNULEE, null → toutes.
+     */
+    @Transactional(readOnly = true)
+    public List<MissionAmbulance> lister(String patientId, Boolean enCours) {
+        Set<StatutMission> statuts = enCours == null ? EnumSet.allOf(StatutMission.class)
+                : enCours ? StatutMission.EN_COURS
+                : EnumSet.complementOf(EnumSet.copyOf(StatutMission.EN_COURS));
+        return missionRepository.rechercher(patientId, statuts);
     }
 
     /** Simulation : chaque mission en cours passe à l'étape suivante. Renvoie le nombre de missions modifiées. */

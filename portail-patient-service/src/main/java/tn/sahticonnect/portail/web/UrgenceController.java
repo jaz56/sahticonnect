@@ -10,8 +10,9 @@ import tn.sahticonnect.portail.entity.MissionAmbulance;
 import tn.sahticonnect.portail.service.AmbulanceService;
 
 import java.net.URI;
+import java.util.List;
 
-/** Demandes et suivi des missions d'ambulance. */
+/** Demandes, liste et suivi des missions d'ambulance. */
 @RestController
 @RequiredArgsConstructor
 public class UrgenceController implements UrgencesApi {
@@ -26,6 +27,13 @@ public class UrgenceController implements UrgencesApi {
         MissionAmbulance mission = ambulanceService.demander(mapper.versDemande(demandeAmbulance));
         return ResponseEntity.created(URI.create("/urgences/ambulances/" + mission.getId()))
                 .body(mapper.versDto(mission));
+    }
+
+    @Override
+    public ResponseEntity<List<MissionAmbulanceDto>> listerMissionsAmbulance(String patientId, Boolean enCours) {
+        // patient connecté : la liste est toujours filtrée sur lui (un autre patientId → 403)
+        return ResponseEntity.ok(ambulanceService.lister(appartenance.filtrer(patientId), enCours).stream()
+                .map(mapper::versDto).toList());
     }
 
     @Override

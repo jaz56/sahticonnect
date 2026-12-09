@@ -53,6 +53,8 @@ class PortailPatientApiIntegrationTest {
     private RendezVousRepository rendezVousRepository;
     @Autowired
     private Clock horloge;
+    @Autowired
+    private tn.sahticonnect.portail.repository.MissionAmbulanceRepository missionRepository;
 
     // ===================== Utilitaires =====================
 
@@ -532,6 +534,62 @@ class PortailPatientApiIntegrationTest {
                     {"identifiantPatient":"PAT-0001"}""");
             erreur(r, 400, "REQUETE_INVALIDE", "/urgences/ambulances");
             r.andExpect(jsonPath("$.details[0].champ").value("motif"));
+        }
+
+        private String demanderPour(String patientId) throws Exception {
+            String reponse = envoyer(post("/urgences/ambulances"),
+                    "{\"identifiantPatient\":\"" + patientId + "\",\"motif\":\"Alerte CRITIQUE\"}")
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+            return reponse.replaceAll(".*\"id\":\"(AMB-\\d{4}-\\d{6})\".*", "$1");
+        }
+
+        @Test
+        void lister_parPatientEtEnCours() throws Exception {
+            // mission terminée d'Ahmed, puis une nouvelle mission en cours ; une mission de Hedi
+            String ancienne = demanderPour("PAT-0001");
+            var terminee = missionRepository.findById(ancienne).orElseThrow();
+            terminee.setStatut(tn.sahticonnect.portail.entity.StatutMission.TERMINEE);
+            terminee.setDateDemande(terminee.getDateDemande().minusHours(3));
+            missionRepository.saveAndFlush(terminee);
+            String enCours = demanderPour("PAT-0001");
+            String hedi = demanderPour("PAT-0005");
+
+            mvc.perform(get("/urgences/ambulances").param("patientId", "PAT-0001"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(2)))
+                    .andExpect(jsonPath("$[0].id").value(enCours))      // plus récente d'abord
+                    .andExpect(jsonPath("$[1].id").value(ancienne))
+                    .andExpect(jsonPath("$[*].identifiantPatient", everyItem(is("PAT-0001"))));
+            mvc.perform(get("/urgences/ambulances").param("patientId", "PAT-0001").param("enCours", "true"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(1)))
+                    .andExpect(jsonPath("$[0].id").value(enCours))
+                    .andExpect(jsonPath("$[0].statut").value("DEPECHEE"))
+                    .andExpect(jsonPath("$[0].vehicule", matchesPattern("SAMU-TN-0[1-5]")));
+            mvc.perform(get("/urgences/ambulances").param("patientId", "PAT-0001").param("enCours", "false"))
+                    .andExpect(jsonPath("$", hasSize(1)))
+                    .andExpect(jsonPath("$[0].id").value(ancienne))
+                    .andExpect(jsonPath("$[0].statut").value("TERMINEE"));
+            // sans filtre patient (orchestrateur, médecin, admin) : toutes les missions
+            mvc.perform(get("/urgences/ambulances").param("enCours", "true"))
+                    .andExpect(jsonPath("$[*].id", hasItem(enCours)))
+                    .andExpect(jsonPath("$[*].id", hasItem(hedi)));
+        }
+
+        @Test
+        void lister_aucuneMission_listeVide() throws Exception {
+            mvc.perform(get("/urgences/ambulances").param("patientId", "PAT-0003").param("enCours", "true"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(0)));
+        }
+
+        @Test
+        void lister_parametresInvalides_400() throws Exception {
+            erreur(mvc.perform(get("/urgences/ambulances").param("patientId", "PAT-1")), 400, "REQUETE_INVALIDE",
+                    "/urgences/ambulances");
+            erreur(mvc.perform(get("/urgences/ambulances").param("enCours", "peut-etre")), 400, "REQUETE_INVALIDE",
+                    "/urgences/ambulances");
         }
 
         @Test

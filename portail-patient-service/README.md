@@ -18,7 +18,7 @@ service pour les alertes de télémétrie : alerte ÉLEVÉE → RDV d'urgence da
 | GET | `/creneaux?medecinId=&date=&type=&disponibles=` | Créneaux d'un médecin pour une date (libres par défaut) |
 | GET / POST | `/rendez-vous` | Liste filtrable / prise de RDV (standard ou URGENCE) |
 | GET / PUT / DELETE | `/rendez-vous/{id}` | Consultation / déplacement / annulation logique |
-| POST | `/urgences/ambulances` | Demande d'ambulance |
+| GET / POST | `/urgences/ambulances?patientId=&enCours=` | Missions (plus récentes d'abord ; `enCours=true` : non terminées) / demande d'ambulance |
 | GET | `/urgences/ambulances/{id}` | Suivi d'une mission |
 
 Chaque réponse 201 porte un en-tête `Location`, par exemple `/rendez-vous/RDV-2026-000042`.
@@ -71,9 +71,10 @@ L'authentification est faite par la gateway (JWT Keycloak). Pour un utilisateur 
 `X-Patient-Id` = claim `patient_id` du jeton (et supprime toujours celui qu'enverrait le client). Le portail
 vérifie alors que le patient demandé est bien le sien (`web/Appartenance`) :
 
-- `GET`/`PUT /patients/{id}`, ordonnances, `POST /rendez-vous`, `GET /rendez-vous?patientId=`, un RDV ou une
+- `GET`/`PUT /patients/{id}`, ordonnances, `POST /rendez-vous`, `GET /rendez-vous?patientId=`,
+  `GET /urgences/ambulances?patientId=`, un RDV ou une
   ambulance d'un autre patient → **403 `ACCES_REFUSE`** (nouveau code, ajouté au contrat) ;
-- sans `?patientId=`, la liste des RDV est filtrée sur le patient connecté ;
+- sans `?patientId=`, la liste des RDV et celle des missions d'ambulance sont filtrées sur le patient connecté ;
 - **sans en-tête** (médecin, admin, orchestrateur sur le réseau interne) : accès complet, comme avant.
 
 Le portail fait confiance à l'en-tête parce que seule la gateway peut le joindre (réseau Docker) : voir les limites

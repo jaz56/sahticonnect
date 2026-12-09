@@ -1,26 +1,23 @@
 <app-en-tete-page [fil]="fil" titre="Suivi ambulance" [protocoles]="['REST']"
-                  appel="GET /api/portail/urgences/ambulances/{id}, rafraîchi toutes les 10 s" />
+                  [appel]="choixManuel()
+                    ? 'GET /api/portail/urgences/ambulances/{id}, rafraîchi toutes les 10 s'
+                    : 'GET /api/portail/urgences/ambulances?patientId=' + session.patientId() + '&enCours=true, rafraîchi toutes les 10 s'" />
 
 <div class="sc-page">
-  <!-- ===================== Recherche : champ + bouton sur une ligne, bas alignés, 40 px ===================== -->
-  <app-bloc-section titre="Mission à suivre" sousTitre="Identifiant reçu lors de la demande d'ambulance, de la forme AMB-AAAA-NNNNNN" [accent]="true">
-    <form class="sc-cluster sc-cluster--champs" (ngSubmit)="suivre()">
-      <app-champ libelle="Identifiant de la mission" pour="id-mission">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <input matInput id="id-mission" name="identifiant" class="sc-mono" [(ngModel)]="identifiant" placeholder="AMB-2026-000001"
-                 autocomplete="off" data-testid="id-mission" />
-        </mat-form-field>
-      </app-champ>
-      <button mat-flat-button type="submit" [disabled]="!identifiant">Suivre la mission</button>
-    </form>
-  </app-bloc-section>
+  @if (aucuneEnCours() && !choixManuel()) {
+    <app-bloc-section titre="Mission en cours" [accent]="true" data-testid="aucune-mission">
+      <app-etat-vide message="Aucune mission d'ambulance en cours."
+                     detail="Une mission apparaît ici dès qu'une ambulance est envoyée (vérification toutes les 10 s)." />
+    </app-bloc-section>
+  }
 
   @if (erreur(); as e) {
     <app-etat-erreur [message]="'Mission introuvable ou inaccessible.'" [detail]="e.code + ' : ' + e.message" />
   }
 
   @if (suivie(); as m) {
-    <app-bloc-section [titre]="'Mission ' + m.id" sousTitre="Le statut avance tout seul côté portail" data-testid="mission">
+    <app-bloc-section [titre]="'Mission ' + m.id" sousTitre="Le statut avance tout seul côté portail" [accent]="true"
+                      data-testid="mission">
       <div class="sc-stack sc-stack--24">
         <dl class="sc-champs">
           <div><dt>Véhicule</dt><dd>{{ m.vehicule }}</dd></div>
@@ -49,4 +46,18 @@
       </div>
     </app-bloc-section>
   }
+
+  <!-- ===================== Autre mission (facultatif) : champ + bouton sur une ligne, bas alignés, 40 px ===================== -->
+  <app-bloc-section titre="Suivre une autre mission"
+                    sousTitre="Facultatif : identifiant AMB-AAAA-NNNNNN ; laisser vide pour revenir à la mission en cours">
+    <form class="sc-cluster sc-cluster--champs" (ngSubmit)="suivre()">
+      <app-champ libelle="Identifiant de la mission (facultatif)" pour="id-mission">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input matInput id="id-mission" name="identifiant" class="sc-mono" [(ngModel)]="identifiant" placeholder="AMB-2026-000001"
+                 autocomplete="off" data-testid="id-mission" />
+        </mat-form-field>
+      </app-champ>
+      <button mat-flat-button type="submit">{{ identifiant.trim() ? 'Suivre la mission' : 'Mission en cours' }}</button>
+    </form>
+  </app-bloc-section>
 </div>

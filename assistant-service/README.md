@@ -10,7 +10,7 @@ les outils lui renvoient.
 
 | Rôle | Outils (* = action, proposée puis exécutée seulement après confirmation) | Protocole · service |
 |---|---|---|
-| PATIENT | `mes_prochains_rdv`, `creneaux_disponibles`, `prendre_rdv`*, `annuler_rdv`*, `mes_ordonnances_actives`, `suivi_ambulance` | REST · portail-patient |
+| PATIENT | `mes_prochains_rdv`, `creneaux_disponibles`, `prendre_rdv`*, `annuler_rdv`*, `mes_ordonnances_actives`, `suivi_ambulance` (mission en cours par défaut, ou AMB-… indiquée) | REST · portail-patient |
 | MEDECIN | `resume_patient`, `patients_a_risque`, `alertes_non_resolues`, `resoudre_alerte`* | GraphQL · dashboard-medical |
 | ADMIN | `workflows_en_echec`, `detail_workflow`, `relancer_workflow`* | REST · orchestrateur |
 | ADMIN | `verifier_droits_cnam`, `comparer_garanties`, `historique_cnam` | SOAP · dossier-cnam |

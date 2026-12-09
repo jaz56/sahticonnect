@@ -261,12 +261,10 @@ class MoteurRegles:
         return evenements
 
     async def _ambulance(self, u, conv, message, t):
+        # mission citée (AMB-…), sinon la mission en cours du patient connecté
         ids = x.missions(message)
-        if not ids:
-            return [ev.texte("Indiquez le numéro de la mission d'ambulance (AMB-AAAA-NNNNNN), par exemple "
-                             "« suivi de l'ambulance AMB-2026-000007 ».")]
         evenements: list[ev.Evenement] = []
-        await self._outil(u, "suivi_ambulance", {"missionId": ids[0]}, evenements)
+        await self._outil(u, "suivi_ambulance", {"missionId": ids[0]} if ids else {}, evenements)
         return evenements
 
     # ------------------------------------------------------------------ MEDECIN

@@ -234,6 +234,8 @@ def installer(gw: respx.MockRouter) -> dict[str, respx.Route]:
     routes["ambulance"] = gw.get(url__regex=rf"{p}/urgences/ambulances/AMB-").mock(
         side_effect=lambda r: httpx.Response(200, json=MISSION) if r.url.path.endswith(MISSION["id"])
         else _erreur(404, "MISSION_INTROUVABLE", "Mission inconnue"))
+    routes["ambulances"] = gw.get(f"{p}/urgences/ambulances").mock(
+        side_effect=lambda r: httpx.Response(200, json=[MISSION] if r.url.params.get("patientId") == "PAT-0001" else []))
     o = "/api/orchestrateur"
     routes["workflows"] = gw.get(f"{o}/workflows").mock(return_value=httpx.Response(200, json=[WF_ECHEC]))
     routes["relancer"] = gw.post(url__regex=rf"{o}/workflows/WF-\d{{4}}-\d{{6}}/relancer").mock(

@@ -10,6 +10,7 @@ SUGGESTIONS = {
         "Quels créneaux sont libres demain avec mon médecin ?",
         "Je voudrais un rendez-vous avec le Dr Chaabane",
         "Quelles sont mes ordonnances actives ?",
+        "Où est mon ambulance ?",
         "Annuler mon prochain rendez-vous",
     ],
     MEDECIN: [
@@ -28,7 +29,7 @@ SUGGESTIONS = {
 
 CAPACITES = {
     PATIENT: ("vos prochains rendez-vous, les créneaux libres, la prise ou l'annulation d'un rendez-vous (avec votre "
-              "confirmation), vos ordonnances actives et le suivi d'une ambulance"),
+              "confirmation), vos ordonnances actives et le suivi de votre ambulance"),
     MEDECIN: ("le résumé d'un patient (profil, constantes, alertes, traitements), les patients à risque, les alertes "
               "non résolues et leur résolution (avec votre confirmation)"),
     ADMIN: ("les workflows en échec, leur détail et leur relance (avec votre confirmation), les droits CNAM, "

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: SahtiConnect – Portail patient
-  version: 1.0.0
+  version: 1.1.0
   description: |
     API REST du service `portail-patient-service` (port 8082).
 
@@ -22,7 +22,8 @@ info:
     l'en-tête `X-Patient-Id` (claim `patient_id` du jeton ; tout `X-Patient-Id` envoyé par le client est supprimé).
     Quand cet en-tête est présent, le patient ne peut lire ou modifier que SES données : `/patients/{id}/**`,
     `GET /rendez-vous` (filtré sur lui), `GET`/`PUT`/`DELETE /rendez-vous/{id}` de ses rendez-vous,
-    `POST /rendez-vous` et `POST /urgences/ambulances` à son nom, ses missions d'ambulance ; sinon
+    `POST /rendez-vous` et `POST /urgences/ambulances` à son nom, `GET /urgences/ambulances` (filtré sur lui),
+    ses missions d'ambulance ; sinon
     `403 ACCES_REFUSE`. Sans en-tête (appel interne de l'orchestrateur, médecin, administrateur) : accès complet.
 
     Codes d'erreur métier (champ `code` de l'objet `Erreur`, stables pour les clients) :
@@ -64,7 +65,7 @@ tags:
   - name: Ordonnances
     description: Ordonnances du patient
   - name: Urgences
-    description: Demandes d'ambulance
+    description: Demandes et suivi des missions d'ambulance
 
 paths:
   # ===================== PATIENTS =====================
@@ -501,6 +502,59 @@ paths:
 
   # ===================== URGENCES =====================
   /urgences/ambulances:
+    get:
+      tags: [Urgences]
+      operationId: listerMissionsAmbulance
+      summary: Lister les missions d'ambulance
+      description: |
+        Missions d'ambulance, les plus récentes d'abord. Patient connecté (`X-Patient-Id`) : la liste est toujours
+        filtrée sur lui (`patientId` absent → ses missions ; `patientId` d'un autre patient → `403 ACCES_REFUSE`).
+        Un patient a au plus une mission en cours (`MISSION_DEJA_EN_COURS`) : `enCours=true` la renvoie seule.
+      parameters:
+        - name: patientId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/IdentifiantPatient'
+        - name: enCours
+          in: query
+          required: false
+          description: |
+            `true` : missions non terminées (DEMANDEE, DEPECHEE, SUR_PLACE, TRANSPORT) ;
+            `false` : missions TERMINEE ou ANNULEE ; absent : toutes.
+          schema:
+            type: boolean
+      responses:
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '200':
+          description: Missions correspondant aux filtres (liste vide si aucune)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MissionAmbulance'
+              examples:
+                missionEnCours:
+                  summary: GET /urgences/ambulances?patientId=PAT-0001&enCours=true
+                  value:
+                    - id: AMB-2026-000007
+                      identifiantPatient: PAT-0001
+                      referenceAlerte: ALR-2026-000318
+                      statut: SUR_PLACE
+                      motif: 'Alerte CRITIQUE : fréquence cardiaque 142 bpm'
+                      adresse: 12 rue de Marseille, 1000 Tunis
+                      vehicule: SAMU-TN-01
+                      etablissementDestination: Hôpital Charles Nicolle
+                      delaiEstimeMinutes: 0
+                      dateDemande: '2026-11-22T09:48:00+01:00'
+                      dateMiseAJour: '2026-11-22T10:01:00+01:00'
+                aucune:
+                  summary: Aucune mission en cours
+                  value: []
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
     post:
       tags: [Urgences]
       operationId: demanderAmbulance

@@ -108,6 +108,20 @@ async def test_suivi_ambulance(executeur):
                      "destination Hôpital Charles Nicolle.")
 
 
+async def test_suivi_ambulance_missionEnCoursParDefaut(executeur, gw):
+    r, texte = await appeler(executeur, AHMED, "suivi_ambulance")
+    requete = gw.routes_monde["ambulances"].calls.last.request
+    assert requete.url.path == "/api/portail/urgences/ambulances"
+    assert requete.url.params["patientId"] == "PAT-0001" and requete.url.params["enCours"] == "true"
+    assert texte.startswith("Mission AMB-2026-000007 : ambulance en route")
+
+
+async def test_suivi_ambulance_aucuneMissionEnCours(executeur, gw):
+    gw.routes_monde["ambulances"].mock(return_value=httpx.Response(200, json=[]))
+    r, texte = await appeler(executeur, AHMED, "suivi_ambulance", {})
+    assert texte == "Vous n'avez aucune mission d'ambulance en cours."
+
+
 async def test_service_indisponible_signale(executeur, gw):
     gw.routes_monde["ordonnances"].mock(return_value=httpx.Response(503, json={
         "horodatage": "2026-12-09T10:00:00+01:00", "statut": 503, "code": "SERVICE_INDISPONIBLE",

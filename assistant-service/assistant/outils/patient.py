@@ -225,7 +225,9 @@ class MesOrdonnancesActives(_OutilPortail):
 # ---------------------------------------------------------------- suivi_ambulance
 class ParamAmbulance(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    missionId: str = Field(pattern=r"^AMB-\d{4}-\d{6}$", description="Mission d'ambulance (AMB-AAAA-NNNNNN)")
+    missionId: str | None = Field(default=None, pattern=r"^AMB-\d{4}-\d{6}$",
+                                  description="Mission d'ambulance (AMB-AAAA-NNNNNN) ; absent : la mission en cours "
+                                              "du patient connecté")
 
 
 STATUTS_MISSION = {"DEMANDEE": "demandée", "DEPECHEE": "en route", "SUR_PLACE": "sur place",
@@ -234,14 +236,22 @@ STATUTS_MISSION = {"DEMANDEE": "demandée", "DEPECHEE": "en route", "SUR_PLACE":
 
 class SuiviAmbulance(_OutilPortail):
     nom = "suivi_ambulance"
-    description = "Donne l'état d'une mission d'ambulance du patient (statut, véhicule, délai estimé, destination)."
+    description = ("Donne l'état de la mission d'ambulance du patient (statut, véhicule, délai estimé, destination) : "
+                   "par défaut sa mission en cours, ou la mission AMB-… indiquée.")
     Parametres = ParamAmbulance
 
     async def executer(self, ctx: Contexte, p: ParamAmbulance) -> dict:
-        return {"mission": await ctx.portail().get(f"/urgences/ambulances/{p.missionId}")}
+        if p.missionId:
+            return {"mission": await ctx.portail().get(f"/urgences/ambulances/{p.missionId}")}
+        # mission en cours du patient du jeton (un patient a au plus une mission en cours)
+        missions = await ctx.portail().get("/urgences/ambulances",
+                                           {"patientId": ctx.patient_id, "enCours": "true"}) or []
+        return {"mission": missions[0] if missions else None}
 
     def resumer(self, donnees: dict, p) -> str:
         m = donnees["mission"]
+        if m is None:
+            return "Vous n'avez aucune mission d'ambulance en cours."
         texte = f"Mission {m['id']} : ambulance {STATUTS_MISSION.get(m['statut'], m['statut'])}"
         if m.get("vehicule"):
             texte += f", véhicule {m['vehicule']}"

@@ -124,6 +124,27 @@ class AppartenanceIntegrationTest {
         accesRefuse(enTantQueAhmed(get("/urgences/ambulances/" + mission)));
     }
 
+    @Test
+    void listeAmbulances_filtreeSurLePatientConnecte() throws Exception {
+        // une mission de Hedi (orchestrateur) et une d'Ahmed
+        mvc.perform(post("/urgences/ambulances").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifiantPatient\":\"PAT-0005\",\"motif\":\"Alerte CRITIQUE : chute détectée\"}"))
+                .andExpect(status().isCreated());
+        enTantQueAhmed(post("/urgences/ambulances"), "{\"identifiantPatient\":\"PAT-0001\",\"motif\":\"malaise\"}")
+                .andExpect(status().isCreated());
+
+        // sans patientId : ses missions seulement (sa mission en cours avec enCours=true)
+        enTantQueAhmed(get("/urgences/ambulances").param("enCours", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].identifiantPatient").value(AHMED));
+        enTantQueAhmed(get("/urgences/ambulances").param("patientId", AHMED))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].identifiantPatient", everyItem(is(AHMED))));
+        // les missions d'un autre patient : 403
+        accesRefuse(enTantQueAhmed(get("/urgences/ambulances").param("patientId", "PAT-0005")));
+    }
+
     // ===================== Sans en-tête : accès complet =====================
 
     @Test
