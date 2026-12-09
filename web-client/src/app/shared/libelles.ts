@@ -9,16 +9,17 @@ export const LIBELLES_CONSTANTES: Record<string, string> = {
   CHUTE: 'Chute',
 };
 
+/** Étapes en langage clair : mêmes libellés que la table commune (pipe libelleCode). */
 export const LIBELLES_ETAPES: Record<string, string> = {
   ALERTE_RECUE: 'Alerte reçue',
   DROITS_VERIFIES: 'Droits vérifiés',
   INTERVENTION_DECLENCHEE: 'Intervention déclenchée',
-  FICHE_PUBLIEE: 'Fiche publiée',
+  FICHE_PUBLIEE: 'Médecin informé',
   FACTUREE: 'Facturée',
-  ESCALADE: 'Escalade',
+  ESCALADE: 'Aggravation prise en compte',
 };
 
-/** Ce que défait la compensation de chaque étape (saga d'escalade). */
+/** Ce que défait la compensation de chaque étape (saga d'escalade), version du mode technique. */
 export const LIBELLES_COMPENSATIONS: Record<string, string> = {
   FACTUREE: 'Feuille de soins annulée (SOAP)',
   FICHE_PUBLIEE: 'Fiche compensée, alerte résolue (GraphQL)',

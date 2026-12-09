@@ -63,7 +63,7 @@ def test_definitions_ia_limitees_au_role(fabrique):
 @pytest.mark.parametrize("login, role, premiere", [
     ("ahmed", "PATIENT", "Quels sont mes prochains rendez-vous ?"),
     ("dr.chaabane", "MEDECIN", "Quels patients sont à risque ?"),
-    ("admin", "ADMIN", "Quels workflows sont en échec ?"),
+    ("admin", "ADMIN", "Quelles prises en charge sont en échec ?"),
 ])
 def test_suggestions_selon_le_role(client, login, role, premiere):
     corps = client.get("/suggestions", headers=entetes(login)).json()

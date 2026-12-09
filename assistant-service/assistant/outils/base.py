@@ -19,6 +19,7 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from .. import langage
 from ..clients.gateway import ErreurService, Gateway, Mesures
 from ..clients.graphql import ClientGraphQL
 from ..clients.rest import ClientRest
@@ -169,6 +170,10 @@ class ExecuteurOutils:
         try:
             if outil.action:
                 proposition = await outil.preparer(ctx, p)
+                # carte d'action en langage clair (les paramètres, eux, restent exacts)
+                proposition = Proposition(langage.clair(proposition.resume),
+                                          {k: langage.clair(str(v)) for k, v in proposition.details.items()},
+                                          proposition.parametres)
                 action = self.magasin.proposer(utilisateur, outil.nom, proposition.parametres, proposition.resume,
                                                proposition.details)
                 auditer("PROPOSEE", utilisateur, action=action.id, outil=outil.nom, parametres=action.parametres)
@@ -204,4 +209,4 @@ class ExecuteurOutils:
                                  appel=self._appel(outil, ctx, False))
 
     def message_succes(self, action: Action, donnees: dict) -> str:
-        return self._outils[action.outil].message_succes(donnees, action.parametres)
+        return langage.clair(self._outils[action.outil].message_succes(donnees, action.parametres))

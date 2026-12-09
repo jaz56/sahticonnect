@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { ModeTechnique } from '../../core/mode-technique.service';
 import { RouterLink } from '@angular/router';
 import { LigneTechnique } from './ligne-technique';
 
@@ -37,7 +38,7 @@ export interface ElementFil {
       <div class="ligne-titre">
         <div class="titres">
           <h1>{{ titre() }}</h1>
-          @if (sousTitre()) { <p class="sous-titre sc-coupure">{{ sousTitre() }}</p> }
+          @if (sousTitreAffiche()) { <p class="sous-titre sc-coupure">{{ sousTitreAffiche() }}</p> }
           @if (appel()) { <app-ligne-technique [protocoles]="protocoles()" [appel]="appel()!" /> }
         </div>
         <div class="actions"><ng-content select="[actions]" /></div>
@@ -103,6 +104,10 @@ export class EnTetePage {
   readonly fil = input<ElementFil[]>([]);
   readonly titre = input.required<string>();
   readonly sousTitre = input<string>();
+  /** Sous-titre du mode technique (protocoles, services), à la place de sousTitre quand le mode est actif. */
+  readonly sousTitreTechnique = input<string>();
+  private readonly mode = inject(ModeTechnique);
+  protected readonly sousTitreAffiche = computed(() => (this.mode.actif() && this.sousTitreTechnique()) || this.sousTitre());
   /** Ligne technique : protocoles (REST, GraphQL, SOAP, SSE…) et appel réel, sous le titre. */
   readonly protocoles = input<string[]>([]);
   readonly appel = input<string>();

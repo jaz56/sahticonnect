@@ -1,4 +1,4 @@
-<app-en-tete-page [fil]="fil" titre="Alertes en direct" [protocoles]="['GraphQL', 'WebSocket']"
+<app-en-tete-page [fil]="fil" titre="Alertes en direct" sousTitre="Les alertes et interventions de vos patients, au moment où elles arrivent" [protocoles]="['GraphQL', 'WebSocket']"
                   appel="subscription nouvelleAlerte(niveauMinimum: ELEVEE) et nouvelleIntervention, sur ws://localhost:8080/api/graphql">
   <div actions class="ecoute">
     <span class="sc-t-12 sc-secondaire">À l'écoute depuis <app-valeur-mono [valeur]="depuis | date: 'HH:mm:ss'" /></span>
@@ -11,7 +11,7 @@
 <div class="sc-page">
   <div class="colonnes">
     <!-- ===================== Alertes : fond blanc, filet de gravité à gauche, badge du niveau ===================== -->
-    <app-bloc-section titre="Alertes" [accent]="true" [sousTitre]="alertes().length + ' reçue(s) depuis l\'ouverture, la plus récente en premier'">
+    <app-bloc-section titre="Alertes" [accent]="true" [sousTitre]="alertes().length + (alertes().length > 1 ? ' reçues' : ' reçue') + ' depuis l\'ouverture, la plus récente en premier'">
       <div class="flux" data-testid="alertes-direct" aria-live="polite">
         @for (a of alertes(); track a.id) {
           <article class="evenement" [class]="'evenement ' + a.niveau" [attr.data-alerte]="a.id" [attr.data-patient]="a.patientId">
@@ -21,7 +21,7 @@
               <app-valeur-mono class="valeur" [valeur]="a.valeur | number: '1.0-1'" />
               <app-valeur-mono class="heure" [valeur]="a.horodatage | date: 'HH:mm:ss'" />
             </div>
-            <p class="message sc-tronque" [matTooltip]="a.message ?? a.seuilFranchi">{{ a.message ?? a.seuilFranchi }}</p>
+            <p class="message sc-tronque" [matTooltip]="(a.message ?? a.seuilFranchi) | clair">{{ (a.message ?? a.seuilFranchi) | clair }}</p>
             <div class="meta">
               <a class="sc-mono" [routerLink]="['/medecin/patients', a.patientId]">{{ a.patientId }}</a>
               <app-valeur-mono [valeur]="a.id" />
@@ -29,13 +29,13 @@
           </article>
         } @empty {
           <app-etat-vide message="En attente d'alertes."
-                         detail="Déclenchez-en une avec « Simuler une alerte » sur l'accueil, ou lancez le capteur simulé." />
+                         [detail]="mode.actif() ? 'Déclenchez-en une avec « Simuler une alerte » sur l\'accueil, ou lancez le capteur simulé.' : 'Les nouvelles alertes de vos patients s\'affichent ici dès leur réception.'" />
         }
       </div>
     </app-bloc-section>
 
     <!-- ===================== Interventions ===================== -->
-    <app-bloc-section titre="Interventions" [sousTitre]="interventions().length + ' créée(s) depuis l\'ouverture'">
+    <app-bloc-section titre="Interventions" [sousTitre]="interventions().length + (interventions().length > 1 ? ' organisées' : ' organisée') + ' depuis l\'ouverture'">
       <div class="flux" data-testid="interventions-direct" aria-live="polite">
         @for (i of interventions(); track i.id) {
           <article class="evenement intervention" [attr.data-intervention]="i.id">
@@ -44,13 +44,13 @@
               <span class="patient">{{ i.patient.prenom }} {{ i.patient.nom }}</span>
               <app-valeur-mono class="heure" [valeur]="i.dateCreation | date: 'HH:mm:ss'" />
             </div>
-            <p class="message sc-tronque" [matTooltip]="i.description">{{ i.description }}</p>
+            <p class="message sc-tronque" [matTooltip]="i.description | clair">{{ i.description | clair }}</p>
             <div class="meta">
               <app-badge-niveau [valeur]="i.etat" />
               <app-badge-niveau [valeur]="i.statutFacturation" />
               <app-valeur-mono [valeur]="i.id" />
               @if (i.referenceExterne) { <app-valeur-mono [valeur]="i.referenceExterne" /> }
-              @if (i.alerte) { <span class="sc-t-12 sc-secondaire">alerte <app-valeur-mono [valeur]="i.alerte.id" /></span> }
+              @if (i.alerte && mode.actif()) { <span class="sc-t-12 sc-secondaire">alerte <app-valeur-mono [valeur]="i.alerte.id" /></span> }
             </div>
           </article>
         } @empty {

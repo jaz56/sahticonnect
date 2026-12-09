@@ -11,7 +11,8 @@ import { CompteDemo, prochainJourOuvre } from './outils';
  *   LIBELLE    : un champ sans libellé visible au-dessus (libellé flottant ou placeholder seul) ;
  *   DEFILEMENT : la page défile horizontalement ;
  *   DEBORDEMENT: un texte dépasse de son conteneur.
- * Le panneau de l'assistant est contrôlé ouvert (suggestions, réponse, carte d'action) pour chaque compte connecté.
+ * Le panneau de l'assistant est contrôlé ouvert (suggestions, réponse, carte d'action proposée puis exécutée) pour
+ * chaque compte connecté. « admin-technique » : mêmes écrans en mode technique, plus la page Architecture.
  * Le rapport complet (toutes les violations) est écrit dans test-results/mise-en-page/<compte>-<largeur>.txt.
  *   npx playwright test mise-en-page
  */
@@ -40,25 +41,44 @@ const PATIENT: Ecran[] = [
   { nom: 'ambulance', url: '/patient/ambulance' },
 ];
 
-/** Panneau de l'assistant ouvert, après une question (réponse avec ligne technique et, si proposée, carte d'action). */
-function assistant(question: string): Ecran {
+/**
+ * Panneau de l'assistant ouvert, après une question (réponse, ligne technique en mode technique, carte d'action
+ * si proposée). `confirmer` : la carte est confirmée, pour contrôler aussi le résultat « Exécutée » et son message.
+ */
+function assistant(question: string, confirmer = false): Ecran {
   return {
-    nom: 'assistant', url: '/', apres: async (p) => {
+    nom: confirmer ? 'assistant-action-executee' : 'assistant', url: '/', apres: async (p) => {
       await p.getByTestId('ouvrir-assistant').click();
       await p.getByTestId('suggestion').first().waitFor({ timeout: 10_000 }).catch(() => undefined);
       await p.getByTestId('question-assistant').fill(question);
       await p.getByTestId('envoyer-question').click();
-      await p.getByTestId('appel-outil').first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+      await expect(p.getByTestId('message-assistant').last()).not.toContainText('Recherche en cours', { timeout: 20_000 });
+      if (confirmer) {
+        await p.getByTestId('confirmer-action').last().click();
+        await p.getByTestId('resultat-action').last().waitFor({ timeout: 20_000 });
+      }
     },
   };
 }
 
-const ECRANS: Record<string, { compte: CompteDemo | null; ecrans: Ecran[] }> = {
+/** Onglet de l'écran CNAM, par son libellé (langage clair ou nom de l'opération SOAP en mode technique). */
+function ongletCnam(nom: string, libelle: string): Ecran {
+  return { nom, url: '/admin/cnam', apres: async (p) => { await p.getByRole('tab', { name: libelle }).click(); } };
+}
+
+const ECRANS_ADMIN: Ecran[] = [
+  { nom: 'accueil', url: '/' },
+  { nom: 'workflows', url: '/admin/workflows' },
+  { nom: 'cnam-verifier', url: '/admin/cnam', apres: async (p) => { await p.getByTestId('envoyer-verifier').click(); await p.waitForTimeout(1500); } },
+];
+
+const ECRANS: Record<string, { compte: CompteDemo | null; technique?: boolean; ecrans: Ecran[] }> = {
   deconnecte: { compte: null, ecrans: [{ nom: 'accueil', url: '/' }] },
   ahmed: {
     compte: 'ahmed',
     ecrans: [...PATIENT, { nom: 'acces-refuse', url: '/medecin/tableau-de-bord' },
-      assistant(`Je voudrais un rendez-vous avec le Dr Chaabane le ${prochainJourOuvre(9)}`)],
+      assistant(`Je voudrais un rendez-vous avec le Dr Chaabane le ${prochainJourOuvre(9)}`),
+      assistant(`Je voudrais un rendez-vous avec le Dr Chaabane le ${prochainJourOuvre(10)}`, true)],
   },
   'dr.chaabane': {
     compte: 'dr.chaabane',
@@ -73,13 +93,27 @@ const ECRANS: Record<string, { compte: CompteDemo | null; ecrans: Ecran[] }> = {
   admin: {
     compte: 'admin',
     ecrans: [
-      { nom: 'accueil', url: '/' },
-      { nom: 'workflows', url: '/admin/workflows' },
-      { nom: 'cnam-verifier', url: '/admin/cnam', apres: async (p) => { await p.getByTestId('envoyer-verifier').click(); await p.waitForTimeout(1500); } },
-      { nom: 'cnam-comparer', url: '/admin/cnam', apres: async (p) => { await p.getByRole('tab', { name: 'comparerGaranties' }).click(); } },
-      { nom: 'cnam-historique', url: '/admin/cnam', apres: async (p) => { await p.getByRole('tab', { name: 'consulterHistorique' }).click(); } },
-      { nom: 'cnam-emettre', url: '/admin/cnam', apres: async (p) => { await p.getByRole('tab', { name: 'emettreFeuilleDeSoins' }).click(); } },
+      ...ECRANS_ADMIN,
+      ongletCnam('cnam-comparer', 'Comparer les garanties'),
+      ongletCnam('cnam-historique', 'Historique des soins'),
+      ongletCnam('cnam-emettre', 'Émettre une feuille de soins'),
       assistant('Comparer les garanties pour PAT-0003'),
+    ],
+  },
+  'admin-technique': {
+    compte: 'admin',
+    technique: true,
+    ecrans: [
+      ...ECRANS_ADMIN,
+      { nom: 'cnam-xml', url: '/admin/cnam', apres: async (p) => {
+        await p.getByTestId('envoyer-verifier').click();
+        await p.getByRole('tab', { name: /Réponse brute/ }).click();
+      } },
+      ongletCnam('cnam-comparer', 'comparerGaranties'),
+      ongletCnam('cnam-historique', 'consulterHistorique'),
+      ongletCnam('cnam-emettre', 'emettreFeuilleDeSoins'),
+      { nom: 'architecture', url: '/architecture' },
+      assistant('Quelles prises en charge sont en échec ?'),
     ],
   },
 };
@@ -100,9 +134,26 @@ function controler(): string[] {
   };
   // contrôles composés : leurs parties se touchent par conception
   const COMPOSES = '.sc-compose, .mat-mdc-paginator, .mat-button-toggle-group, .mat-mdc-tab-header, nav, .barre-laterale, .cdk-overlay-container, .mat-mdc-form-field-icon-suffix, .mat-mdc-form-field-icon-prefix, .mat-datepicker-toggle';
-  const champs = [...document.querySelectorAll('.mat-mdc-form-field')].filter(visible);
+  // occulté : recouvert par une couche fixe (barre du haut collante après défilement, panneau de l'assistant ouvert
+  // par-dessus la page) ; l'utilisateur ne le voit pas, il n'est donc pas comparé à ses voisins
+  const couches = [document.querySelector('app-panneau-assistant'), document.querySelector('.barre-haut')].filter((c): c is Element => !!c);
+  const occulte = (e: Element) => {
+    const r = e.getBoundingClientRect();
+    for (const couche of couches) {
+      if (couche.contains(e)) continue;
+      const p = couche.getBoundingClientRect();
+      if (r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top) return true;
+    }
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    const dessus = document.elementFromPoint(x, y);
+    if (!dessus || e.contains(dessus) || dessus.contains(e)) return false;
+    const couche = dessus.closest('.barre-haut, app-panneau-assistant');
+    return !!couche && !couche.contains(e);
+  };
+  const champs = [...document.querySelectorAll('.mat-mdc-form-field')].filter((c) => visible(c) && !occulte(c));
   const boutons = [...document.querySelectorAll('.mat-mdc-button-base, button')]
-    .filter((b) => visible(b) && !b.closest(COMPOSES) && !b.closest('.mat-mdc-form-field') && !b.classList.contains('evitement'));
+    .filter((b) => visible(b) && !occulte(b) &&!b.closest(COMPOSES) && !b.closest('.mat-mdc-form-field') && !b.classList.contains('evitement'));
   // boîte d'un champ : le cadre du contrôle (sans l'aide en dessous)
   const boite = (e: Element) => (e.classList.contains('mat-mdc-form-field') ? e.querySelector('.mat-mdc-text-field-wrapper') ?? e : e).getBoundingClientRect();
   const elements = [...champs.map((e) => ({ e, type: 'champ' })), ...boutons.map((e) => ({ e, type: 'bouton' }))];
@@ -222,12 +273,15 @@ async function seConnecterA(page: Page, compte: CompteDemo): Promise<void> {
 
 test.describe.configure({ mode: 'parallel' });
 
-for (const [nomCompte, { compte, ecrans }] of Object.entries(ECRANS)) {
+for (const [nomCompte, { compte, technique, ecrans }] of Object.entries(ECRANS)) {
   for (const largeur of LARGEURS) {
     test(`mise en page : ${nomCompte} à ${largeur} px`, async ({ browser }) => {
       test.setTimeout(180_000);
       const contexte = await browser.newContext({ viewport: { width: largeur, height: 900 }, locale: 'fr-FR', timezoneId: 'Africa/Tunis' });
       const page = await contexte.newPage();
+      if (technique) {
+        await page.addInitScript(() => localStorage.setItem('sahticonnect.modeTechnique', 'oui'));
+      }
       if (compte) {
         await seConnecterA(page, compte);
       }

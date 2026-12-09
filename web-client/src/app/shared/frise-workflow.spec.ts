@@ -3,6 +3,7 @@ import { LOCALE_ID } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeFrTn from '@angular/common/locales/fr-TN';
 import { FriseWorkflow } from './frise-workflow';
+import { ModeTechnique } from '../core/mode-technique.service';
 import { EtatWorkflow, NiveauAlerte, NomEtape, StatutEtape, TypeEtape, Workflow } from '../api/orchestrateur';
 
 function etape(nom: NomEtape, statut: StatutEtape, tentative = 1, message = ''): Workflow['etapes'][number] {
@@ -24,12 +25,38 @@ const base: Workflow = {
 describe('FriseWorkflow', () => {
   beforeEach(() => {
     registerLocaleData(localeFrTn);
+    localStorage.clear();
     TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'fr-TN' }] });
   });
 
   const statuts = (el: HTMLElement) => Array.from(el.querySelectorAll('[data-etape]')).map((c) => `${c.getAttribute('data-etape')}:${c.getAttribute('data-statut')}`);
 
-  it('affiche les 5 étapes dans l\'ordre, avec statut, durée et message', () => {
+  it('mode normal : messages en langage clair, sans durée ni service', () => {
+    const el = creer({
+      ...base,
+      etat: EtatWorkflow.ECHEC,
+      typeIntervention: 'RDV_URGENCE' as Workflow['typeIntervention'],
+      niveau: NiveauAlerte.ELEVEE,
+      etapes: [
+        etape(NomEtape.ALERTE_RECUE, StatutEtape.OK, 1, 'Alerte ALR-2026-000001 enregistrée sur le dashboard'),
+        etape(NomEtape.DROITS_VERIFIES, StatutEtape.OK, 1, 'Couvert : APCI 100 %'),
+        etape(NomEtape.INTERVENTION_DECLENCHEE, StatutEtape.ECHEC, 1,
+          'Service portail-patient indisponible : HttpTimeoutException : intervention NON déclenchée'),
+        etape(NomEtape.FICHE_PUBLIEE, StatutEtape.OK),
+        etape(NomEtape.FACTUREE, StatutEtape.IGNOREE),
+      ],
+    });
+    const texte = el.textContent ?? '';
+    expect(texte).toContain('4. Médecin informé');
+    expect(texte).toContain("Le service des rendez-vous est momentanément indisponible. L'intervention n'a pas été déclenchée, le médecin a été prévenu.");
+    expect(texte).toContain("Rien à facturer : l'intervention n'a pas eu lieu.");
+    for (const mot of ['portail-patient', 'dashboard', 'HttpTimeoutException', 'INTERVENTION_DECLENCHEE', ' ms']) {
+      expect(texte).not.toContain(mot);
+    }
+  });
+
+  it('mode technique : statut, durée et message du service', () => {
+    TestBed.inject(ModeTechnique).actif.set(true);
     const el = creer({
       ...base,
       etat: EtatWorkflow.ECHEC,
@@ -92,7 +119,8 @@ describe('FriseWorkflow', () => {
     expect(statuts(el)).toEqual([
       'ALERTE_RECUE:OK', 'DROITS_VERIFIES:OK', 'ESCALADE:OK', 'INTERVENTION_DECLENCHEE:OK', 'FICHE_PUBLIEE:OK', 'FACTUREE:OK',
     ]);
-    expect(el.querySelector('[data-etape="ESCALADE"]')!.textContent).toContain('3. Escalade');
+    expect(el.querySelector('[data-etape="ESCALADE"]')!.textContent).toContain('3. Aggravation prise en compte');
+    expect(el.querySelector('[data-etape="ESCALADE"]')!.textContent).toContain('la prise en charge WF-2026-000020 a été annulée');
     expect(el.querySelectorAll('[data-compensation]')).toHaveLength(0);
   });
 
@@ -122,7 +150,19 @@ describe('FriseWorkflow', () => {
     ]);
     const compensations = Array.from(el.querySelectorAll('[data-compensation]')).map((c) => c.getAttribute('data-compensation'));
     expect(compensations).toEqual(['FACTUREE', 'FICHE_PUBLIEE', 'INTERVENTION_DECLENCHEE']);
+    expect(el.textContent).toContain('prise en charge remplacée par WF-2026-000021');
+    expect(el.textContent).toContain('Feuille de soins annulée');
+    expect(el.textContent).not.toContain('SOAP');
+  });
+
+  it('compensations en mode technique : libellés avec protocole', () => {
+    TestBed.inject(ModeTechnique).actif.set(true);
+    const el = creer({
+      ...base, niveau: NiveauAlerte.ELEVEE, etat: EtatWorkflow.COMPENSE, compensePar: 'WF-2026-000021',
+      etapes: [{ ...etape(NomEtape.FACTUREE, StatutEtape.OK, 1, 'Feuille FS-2026-000002 ANNULEE'), type: TypeEtape.COMPENSATION }],
+    });
     expect(el.textContent).toContain('déclenchée par WF-2026-000021');
     expect(el.textContent).toContain('Feuille de soins annulée (SOAP)');
+    expect(el.textContent).toContain('Feuille FS-2026-000002 ANNULEE');
   });
 });

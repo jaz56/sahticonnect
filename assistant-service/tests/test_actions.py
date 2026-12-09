@@ -114,7 +114,7 @@ def test_relance_workflow_confirmee(client, dialogue, gw):
     d = dialogue("admin")
     assert outils_appeles(d.dire("Quels workflows sont en échec ?")) == ["workflows_en_echec"]
     action = actions(d.dire("Relance le premier"))[0]
-    assert action["outil"] == "relancer_workflow" and action["details"]["Workflow"] == "WF-2026-000013"
+    assert action["outil"] == "relancer_workflow" and action["details"]["Prise en charge"] == "WF-2026-000013"
     assert not gw.routes_monde["relancer"].called
     corps = client.post(f"/actions/{action['actionId']}/confirmer", headers=entetes("admin")).json()
     assert corps["statut"] == "EXECUTEE"

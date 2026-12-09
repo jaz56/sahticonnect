@@ -49,13 +49,14 @@
     </app-etat-vide>
   }
   @for (e of erreurs(); track e) {
-    <app-etat-erreur message="La fiche n'a pas pu être chargée entièrement." [detail]="e" />
+    <app-etat-erreur message="La fiche n'a pas pu être chargée entièrement." [detail]="mode.actif() ? e : 'Réessayez dans quelques instants.'" />
   }
 
   @if (p) {
     <!-- ===================== Constantes : moniteurs + courbe détaillée ===================== -->
     <app-bloc-section id="constantes" class="ancre" titre="Constantes vitales" [accent]="true"
-                      sousTitre="Dernières mesures du capteur, actualisées toutes les 5 s (gRPC DernieresMesures, via le dashboard)">
+                      sousTitre="Dernières mesures transmises par les capteurs, actualisées toutes les 5 s"
+                      sousTitreTechnique="Dernières mesures du capteur, actualisées toutes les 5 s (gRPC DernieresMesures, via le dashboard)">
       <span actions class="sc-t-12 sc-secondaire">Dernière mesure <app-valeur-mono [valeur]="derniereMesure()" /></span>
       @if (indisponible('patient.constantes'); as champ) {
         <p class="avertissement"><app-service-indisponible [champ]="champ" /> Valeurs affichées : dernières reçues.</p>
@@ -87,7 +88,7 @@
 
     <!-- ===================== Alertes : non résolues d'abord, résolues repliées, 10 lignes puis « Voir tout » ===================== -->
     <app-bloc-section id="alertes" class="ancre" titre="Alertes"
-                      [sousTitre]="alertesNonResolues().length + ' à traiter, ' + alertesResolues().length + ' résolue(s)'">
+                      [sousTitre]="alertesNonResolues().length + ' à traiter, ' + alertesResolues().length + (alertesResolues().length > 1 ? ' résolues' : ' résolue')">
       @if (alertesVisibles().length > 0) {
         <div class="sc-tableau-conteneur">
           <table class="sc-tableau">
@@ -110,7 +111,7 @@
                   <td><app-badge-niveau [valeur]="a.statut" /></td>
                   <td>{{ libellesConstantes[a.typeConstante] }}</td>
                   <td class="sc-num"><app-valeur-mono [valeur]="valeurAlerte(a.valeur)" [unite]="unites[a.typeConstante]" /></td>
-                  <td class="detail"><span class="sc-tronque" [matTooltip]="a.message ?? a.seuilFranchi">{{ a.message ?? a.seuilFranchi }}</span></td>
+                  <td class="detail"><span class="sc-tronque" [matTooltip]="(a.message ?? a.seuilFranchi) | clair">{{ (a.message ?? a.seuilFranchi) | clair }}</span></td>
                   <td><app-valeur-mono [valeur]="a.horodatage | date: 'dd/MM HH:mm'" [matTooltip]="a.horodatage | date: 'dd/MM/yyyy HH:mm:ss'" /></td>
                   <td><app-valeur-mono [valeur]="a.id" /></td>
                   <td class="sc-num">
@@ -144,7 +145,7 @@
     </app-bloc-section>
 
     <!-- ===================== Interventions ===================== -->
-    <app-bloc-section id="interventions" class="ancre" titre="Interventions" sousTitre="Déclenchées par l'orchestrateur à la suite des alertes">
+    <app-bloc-section id="interventions" class="ancre" titre="Interventions" sousTitre="Organisées à la suite des alertes" sousTitreTechnique="Déclenchées par l'orchestrateur à la suite des alertes">
       @if (interventionsVisibles().length > 0) {
         <div class="sc-tableau-conteneur">
           <table class="sc-tableau">
@@ -163,7 +164,7 @@
               @for (i of interventionsVisibles(); track i.id) {
                 <tr [attr.data-intervention]="i.id">
                   <td>{{ i.type | libelleCode }}</td>
-                  <td class="detail"><span class="sc-tronque" [matTooltip]="i.description + ' (fiche ' + i.id + ')'">{{ i.description }}</span></td>
+                  <td class="detail"><span class="sc-tronque" [matTooltip]="(i.description | clair) + ' (fiche ' + i.id + ')'">{{ i.description | clair }}</span></td>
                   <td><app-valeur-mono [valeur]="i.referenceExterne" /></td>
                   <td><app-valeur-mono [valeur]="i.numeroFeuilleSoins" /></td>
                   <td><app-badge-niveau [valeur]="i.statutFacturation" /></td>
@@ -207,7 +208,7 @@
     </app-bloc-section>
 
     <!-- ===================== Historique de soins (SOAP CNAM via le dashboard, paginé) ===================== -->
-    <app-bloc-section id="historique" class="ancre" titre="Historique de soins" sousTitre="SOAP consulterHistorique (CNAM), via le dashboard GraphQL">
+    <app-bloc-section id="historique" class="ancre" titre="Historique de soins" sousTitre="Soins remboursés par la CNAM" sousTitreTechnique="SOAP consulterHistorique (CNAM), via le dashboard GraphQL">
       @if (historiqueIndisponible(); as champ) {
         <app-service-indisponible [champ]="champ" />
       } @else if (historique(); as h) {

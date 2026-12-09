@@ -10,10 +10,10 @@
             <span class="statut">{{ libelleStatut(c.statut) }}</span>
             @if (c.etape && c.etape.tentative > 1) { <span class="tentative">tentative <span class="sc-mono">{{ c.etape.tentative }}</span></span> }
           </span>
-          <span class="duree sc-mono">@if (c.etape; as e) { {{ e.dureeMs | number: '1.0-0' }} ms }</span>
+          @if (mode.actif()) { <span class="duree sc-mono">@if (c.etape; as e) { {{ e.dureeMs | number: '1.0-0' }} ms }</span> }
         </div>
-        <p class="message" [attr.title]="c.etape?.message">
-          @if (c.etape?.message; as m) { {{ m }} }
+        <p class="message" [attr.title]="c.message">
+          @if (c.message; as m) { {{ m }} }
           @else if (c.statut === 'EN_COURS') { Étape en cours d'exécution. }
           @else if (!c.etape) { En attente des étapes précédentes. }
         </p>
@@ -25,8 +25,12 @@
 @if (compensations().length > 0) {
   <section class="compensation" aria-labelledby="titre-compensation">
     <h4 id="titre-compensation">
-      Compensation (saga d'escalade{{ workflow().compensePar ? ' déclenchée par ' + workflow().compensePar : '' }}) :
-      ordre inverse des étapes
+      @if (mode.actif()) {
+        Compensation (saga d'escalade{{ workflow().compensePar ? ' déclenchée par ' + workflow().compensePar : '' }}) :
+        ordre inverse des étapes
+      } @else {
+        Annulations{{ workflow().compensePar ? ' (prise en charge remplacée par ' + workflow().compensePar + ')' : '' }}
+      }
     </h4>
     <ol class="frise" aria-label="Compensations">
       @for (c of compensations(); track $index) {
@@ -40,9 +44,9 @@
                 <span class="nom">{{ c.libelle }}</span>
                 <span class="statut">{{ libelleStatut(c.statut) }}</span>
               </span>
-              <span class="duree sc-mono">@if (c.etape; as e) { {{ e.dureeMs | number: '1.0-0' }} ms }</span>
+              @if (mode.actif()) { <span class="duree sc-mono">@if (c.etape; as e) { {{ e.dureeMs | number: '1.0-0' }} ms }</span> }
             </div>
-            <p class="message" [attr.title]="c.etape?.message">{{ c.etape?.message }}</p>
+            @if (c.message) { <p class="message" [attr.title]="c.message">{{ c.message }}</p> }
           </div>
         </li>
       }

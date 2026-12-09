@@ -14,6 +14,7 @@ import { DtPipe } from '../../../core/dt.pipe';
 import { FriseWorkflow } from '../../../shared/frise-workflow';
 import { fusionnerWorkflows, plusRecent } from './fusion-workflows';
 import { BadgeNiveau, BlocSection, Champ, ElementFil, EnTetePage, EtatVide, ValeurMono, libelleNiveau } from '../../../shared/ui';
+import { ModeTechnique } from '../../../core/mode-technique.service';
 import { LIBELLES_ETAPES, LIBELLES_INTERVENTIONS, libelle } from '../../../shared/libelles';
 
 /**
@@ -38,6 +39,9 @@ export default class Workflows {
 
   /** ?id=WF-… : workflow à ouvrir (lien « Suivre le workflow » de l'accueil). */
   readonly id = input<string>();
+  /** Filtre d'état initial (?etat=ECHEC, lien de l'accueil administrateur). */
+  readonly etat = input<EtatWorkflow>();
+  protected readonly mode = inject(ModeTechnique);
 
   protected readonly patients = PATIENTS;
   protected readonly etats = Object.values(EtatWorkflow);
@@ -65,13 +69,19 @@ export default class Workflows {
   protected readonly libelleEtape = (c?: string) => libelle(LIBELLES_ETAPES, c);
   protected readonly libelleIntervention = (c?: string) => libelle(LIBELLES_INTERVENTIONS, c);
   protected readonly libelleEtat = libelleNiveau;
-  protected readonly fil: ElementFil[] = [{ libelle: 'Administration' }, { libelle: 'Workflows' }];
+  protected readonly fil: ElementFil[] = [{ libelle: 'Administration' }, { libelle: 'Prises en charge' }];
 
   constructor() {
     effect(() => {
       const patientId = this.filtrePatient() ?? undefined;
       const etat = this.filtreEtat() ?? undefined;
       untracked(() => this.charger(patientId, etat));
+    });
+    effect(() => {
+      const etat = this.etat();
+      if (etat) {
+        untracked(() => this.filtreEtat.set(etat));
+      }
     });
     effect(() => {
       const id = this.id();

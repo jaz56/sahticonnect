@@ -1,0 +1,82 @@
+<app-en-tete-page [titre]="'Bonjour, ' + (auth.utilisateur()?.nom ?? '')" sousTitre="Vue d'ensemble de la plateforme aujourd'hui"
+                  [protocoles]="['REST', 'HTTP']" appel="GET /api/orchestrateur/workflows (toutes les 15 s) et sondes de santé des services">
+  <a actions mat-stroked-button routerLink="/admin/workflows">Prises en charge</a>
+</app-en-tete-page>
+
+<div class="sc-page" data-testid="accueil-admin">
+  <!-- ===================== Vue d'ensemble du jour ===================== -->
+  <app-bloc-section titre="Aujourd'hui" [accent]="true" data-testid="vue-du-jour">
+    <ul class="indicateurs">
+      <li data-indicateur="alertes"><span class="libelle">Alertes reçues</span><span class="valeur">{{ chargees() ? indicateurs().alertes : '…' }}</span></li>
+      <li data-indicateur="en-cours"><span class="libelle">Prises en charge en cours</span><span class="valeur">{{ chargees() ? indicateurs().enCours : '…' }}</span></li>
+      <li data-indicateur="facturees"><span class="libelle">Facturées</span><span class="valeur">{{ chargees() ? indicateurs().facturees : '…' }}</span></li>
+      <li data-indicateur="echecs" [class.alerte]="indicateurs().echecs > 0">
+        <span class="libelle">En échec</span><span class="valeur">{{ chargees() ? indicateurs().echecs : '…' }}</span>
+      </li>
+      <li data-indicateur="part-cnam"><span class="libelle">Part CNAM</span><span class="valeur montant">{{ chargees() ? (indicateurs().partCNAM | dt) : '…' }}</span></li>
+      <li data-indicateur="part-patient"><span class="libelle">Part patients</span><span class="valeur montant">{{ chargees() ? (indicateurs().partPatient | dt) : '…' }}</span></li>
+    </ul>
+    <p class="sc-t-12 sc-secondaire note">Montants des prises en charge facturées aujourd'hui.
+      @if (indicateurs().echecs > 0) {
+        <a routerLink="/admin/workflows" [queryParams]="{ etat: 'ECHEC' }">Voir les prises en charge en échec</a>
+      }
+    </p>
+  </app-bloc-section>
+
+  <div class="grille">
+    <!-- ===================== État des services, en langage clair ===================== -->
+    <app-bloc-section titre="Services" data-testid="etat-services">
+      @if (verification() && enPanne().length === 0) {
+        <p class="etat-global" role="status"><span class="voyant" aria-hidden="true"></span> Vérification en cours…</p>
+      } @else if (enPanne().length === 0) {
+        <p class="etat-global ok" role="status" data-testid="services-ok"><span class="voyant" aria-hidden="true"></span> Tous les services fonctionnent.</p>
+      } @else {
+        <ul class="pannes" role="status" data-testid="services-en-panne">
+          @for (s of enPanne(); track s.id) {
+            <li class="etat-global panne" [attr.data-service]="s.id"><span class="voyant" aria-hidden="true"></span> {{ s.nomClair }} ne répond pas.</li>
+          }
+        </ul>
+        <p class="sc-t-12 sc-secondaire">Les alertes restent prises en charge : les étapes manquantes pourront être relancées depuis
+          « Prises en charge » une fois le service rétabli.</p>
+      }
+      @if (mode.actif()) {
+        <div class="sc-actions"><a mat-stroked-button routerLink="/architecture">Détail technique (Architecture)</a></div>
+      }
+    </app-bloc-section>
+
+    <!-- ===================== Simuler une alerte ===================== -->
+    <app-bloc-section titre="Simuler une alerte" sousTitre="Comme si le capteur d'un patient avait détecté une anomalie"
+                      sousTitreTechnique="POST /api/orchestrateur/workflows/declencher : comme une alerte du capteur">
+      <div class="sc-form-grid">
+        <app-champ libelle="Patient" pour="alerte-patient">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-select id="alerte-patient" [(ngModel)]="patientAlerte" data-testid="alerte-patient">
+              @for (p of patients; track p.id) {
+                <mat-option [value]="p.id"><span class="sc-mono">{{ p.id }}</span>&nbsp; {{ p.nom }} ({{ p.couverture }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </app-champ>
+        <app-champ libelle="Niveau de l'alerte" pour="alerte-niveau">
+          <mat-button-toggle-group id="alerte-niveau" [(ngModel)]="niveauAlerte" aria-label="Niveau de l'alerte" class="niveaux">
+            <mat-button-toggle value="CRITIQUE" data-testid="niveau-critique">Critique : ambulance</mat-button-toggle>
+            <mat-button-toggle value="ELEVEE" data-testid="niveau-elevee">Élevée : RDV d'urgence</mat-button-toggle>
+          </mat-button-toggle-group>
+        </app-champ>
+      </div>
+      <div class="sc-actions">
+        <button mat-flat-button type="button" (click)="simulerAlerte()" [disabled]="envoi()" data-testid="simuler-alerte">Simuler une alerte</button>
+      </div>
+      @if (workflowCree(); as wf) {
+        <p class="resultat" data-testid="workflow-cree" role="status">
+          Prise en charge <app-valeur-mono [valeur]="wf.id" data-testid="workflow-id" /> créée pour l'alerte
+          <app-valeur-mono [valeur]="wf.alerteId" data-testid="alerte-id" />.
+          <span class="sc-cluster liens">
+            <a routerLink="/admin/workflows" [queryParams]="{ id: wf.id }">Suivre la prise en charge</a>
+            <a routerLink="/medecin/alertes">Alertes en direct</a>
+          </span>
+        </p>
+      }
+    </app-bloc-section>
+  </div>
+</div>

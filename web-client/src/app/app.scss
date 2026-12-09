@@ -222,9 +222,11 @@
 }
 
 .utilisateur {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--sc-e-8);
+  flex: none;
+
+  ::ng-deep .mdc-button__label { display: inline-flex; align-items: baseline; gap: var(--sc-e-8); }
+
+  .pastille-technique { align-self: center; }
 
   .nom {
     font-weight: var(--sc-graisse-moyenne);
@@ -295,6 +297,9 @@
     padding: 0 var(--sc-e-8) 0 var(--sc-e-4);
     gap: var(--sc-e-8);
   }
+
+  // « Assistant » et le menu de l'utilisateur : 12 px entre deux boutons voisins, même sur téléphone
+  .barre-haut .utilisateur { margin-inline-start: var(--sc-e-4); }
 
   .choix-patient {
     width: 128px;

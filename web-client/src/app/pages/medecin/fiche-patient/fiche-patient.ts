@@ -26,8 +26,9 @@ import { DtPipe } from '../../../core/dt.pipe';
 import { LIBELLES_CONSTANTES, LIBELLES_INTERVENTIONS, libelle } from '../../../shared/libelles';
 import {
   BadgeNiveau, BlocSection, ElementFil, EnTetePage, EtatErreur, EtatVide, LibelleCodePipe, MoniteurConstante,
-  ServiceIndisponible, ValeurMono,
+  LangageClairPipe, ServiceIndisponible, ValeurMono,
 } from '../../../shared/ui';
+import { ModeTechnique } from '../../../core/mode-technique.service';
 
 type Fiche = NonNullable<FichePatientQuery['patient']>;
 type Constante = NonNullable<Fiche['constantes']>[number];
@@ -58,7 +59,7 @@ function token(nom: string, defaut: string): string {
   imports: [
     DatePipe, RouterLink, DtPipe, MatButtonModule, MatTableModule, MatPaginatorModule, MatProgressBarModule,
     MatTooltipModule, BaseChartDirective, BadgeNiveau, BlocSection, EnTetePage, EtatErreur, EtatVide, LibelleCodePipe,
-    MoniteurConstante, ServiceIndisponible, ValeurMono,
+    LangageClairPipe, MoniteurConstante, ServiceIndisponible, ValeurMono,
   ],
   // Chart.js n'est chargé qu'avec cet écran (chunk lazy), pas dans le bundle initial
   providers: [provideCharts(withDefaultRegisterables()), { provide: MatPaginatorIntl, useClass: PaginateurFr }],
@@ -72,6 +73,7 @@ export default class FichePatient implements AfterViewInit {
   private readonly resoudreGql = inject(ResoudreAlerteGQL);
   private readonly notifications = inject(NotificationService);
   private readonly locale = inject(LOCALE_ID);
+  protected readonly mode = inject(ModeTechnique);
 
   /** Paramètre de route :id (withComponentInputBinding). */
   readonly id = input.required<string>();

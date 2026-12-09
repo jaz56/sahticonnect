@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Authentification } from '../../core/auth/authentification.service';
+import { ModeTechnique } from '../../core/mode-technique.service';
 
 /**
  * Écran affiché quand le rôle de l'utilisateur ne donne pas accès à la page demandée (garde de route).
@@ -16,15 +17,15 @@ import { Authentification } from '../../core/auth/authentification.service';
       <section class="refus" data-testid="acces-refuse" aria-labelledby="titre-refus">
         <mat-icon class="icone" aria-hidden="true">block</mat-icon>
         <h1 id="titre-refus">Accès refusé</h1>
-        <p class="code"><span class="sc-etiquette">403</span> <span class="sc-mono">ACCES_REFUSE</span></p>
-        <p>
-          Votre compte <span class="sc-mono">{{ auth.utilisateur()?.login }}</span>
-          ({{ auth.roles().join(', ') || 'aucun rôle' }}) ne donne pas accès à cette page.
-        </p>
+        <p class="message">Vous n'avez pas accès à cette page avec votre compte.</p>
         <p class="sc-secondaire">
-          Les droits sont vérifiés par l'API Gateway à chaque requête : même en saisissant l'adresse à la main, les données
-          restent inaccessibles.
+          Vous êtes connecté avec le compte <span class="sc-mono">{{ auth.utilisateur()?.login }}</span>. Si vous pensez que
+          c'est une erreur, connectez-vous avec un autre compte.
         </p>
+        @if (mode.actif()) {
+          <p class="code"><span class="sc-etiquette">403</span> <span class="sc-mono">ACCES_REFUSE</span>
+            <span class="sc-t-12 sc-secondaire">rôles du jeton : {{ auth.roles().join(', ') || 'aucun' }} ; droits vérifiés par l'API Gateway à chaque requête</span></p>
+        }
         <div class="sc-actions">
           <a mat-flat-button routerLink="/">Retour à l'accueil</a>
           <button mat-stroked-button type="button" (click)="auth.deconnecter()">Changer de compte</button>
@@ -51,10 +52,12 @@ import { Authentification } from '../../core/auth/authentification.service';
     .icone { color: var(--sc-critique); --sc-icone: 32px; font-size: 32px; width: 32px; height: 32px; }
     h1 { margin: var(--sc-e-8) 0 0; font-size: var(--sc-t-28); line-height: var(--sc-lh-28); font-weight: var(--sc-graisse-forte); }
     p { margin: 0; max-width: 64ch; }
-    .code { display: flex; align-items: center; gap: var(--sc-e-8); }
+    .message { font-size: var(--sc-t-20); line-height: var(--sc-lh-20); color: var(--sc-encre); }
+    .code { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-e-8); }
     .sc-actions { margin-top: var(--sc-e-16); }
   `,
 })
 export default class AccesRefuse {
   protected readonly auth = inject(Authentification);
+  protected readonly mode = inject(ModeTechnique);
 }

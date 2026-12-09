@@ -7,6 +7,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { ModeTechnique } from './core/mode-technique.service';
 import { map } from 'rxjs';
 import { PATIENTS, SessionService } from './core/session.service';
 import { sectionsPour } from './core/navigation';
@@ -25,7 +28,8 @@ const LIBELLES_ROLES: Record<string, string> = { ADMIN: 'Administrateur', MEDECI
   selector: 'app-root',
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive,
-    MatIconModule, MatButtonModule, MatSelectModule, MatFormFieldModule, MatTooltipModule, PanneauAssistant,
+    MatIconModule, MatButtonModule, MatSelectModule, MatFormFieldModule, MatTooltipModule, MatMenuModule, MatSlideToggleModule,
+    PanneauAssistant,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -34,6 +38,7 @@ export class App {
   protected readonly session = inject(SessionService);
   protected readonly auth = inject(Authentification);
   protected readonly assistant = inject(AssistantConversation);
+  protected readonly mode = inject(ModeTechnique);
 
   protected readonly patients = PATIENTS;
   /** Le menu découle des rôles du jeton (plus de sélecteur de rôle). */

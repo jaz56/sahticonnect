@@ -155,7 +155,7 @@
   p { margin: 0; overflow-wrap: anywhere; }
 }
 
-.resume { font-weight: var(--sc-graisse-forte); color: var(--sc-encre); }
+.resume { font-weight: var(--sc-graisse-forte); color: var(--sc-encre); overflow-wrap: anywhere; }
 
 .details {
   margin: 0;
@@ -175,8 +175,22 @@
   gap: var(--sc-e-12);
 }
 
+// Résultat d'une action : le statut sur sa propre ligne (pastille), le message dessous, retour à la ligne
+// partout (jamais de chevauchement ni de texte coupé, à 1440 comme à 390 px).
 .resultat {
-  .statut { font-weight: var(--sc-graisse-forte); margin-right: var(--sc-e-4); }
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sc-e-4);
+  min-width: 0;
+
+  .statut {
+    display: inline-block;
+    font-weight: var(--sc-graisse-forte);
+    font-size: var(--sc-t-12);
+    line-height: var(--sc-lh-14);
+  }
+  .message-resultat { margin: 0; color: var(--sc-encre); overflow-wrap: anywhere; white-space: normal; }
 
   &.etat-EXECUTEE .statut { color: var(--sc-accent); }
   &.etat-ECHEC .statut, &.etat-REFUSEE .statut { color: var(--sc-critique); }

@@ -1,6 +1,6 @@
-import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,9 +8,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { Observable, Subscription, catchError, of, switchMap, timer } from 'rxjs';
 import { MissionAmbulance, PortailService, StatutMission } from '../../../api/portail';
-import { ErreurApi, SANS_NOTIFICATION, lireErreur } from '../../../core/erreurs';
+import { ErreurApi, lireErreur, sansNotification } from '../../../core/erreurs';
 import { SessionService } from '../../../core/session.service';
-import { BlocSection, Champ, ElementFil, EnTetePage, EtatErreur, EtatVide, LibelleCodePipe, ValeurMono } from '../../../shared/ui';
+import { ModeTechnique } from '../../../core/mode-technique.service';
+import { messageErreurClair } from '../../../core/langage-clair';
+import { BlocSection, Champ, ElementFil, EnTetePage, EtatErreur, EtatVide, LangageClairPipe, LibelleCodePipe, ValeurMono } from '../../../shared/ui';
 
 const ETAPES_MISSION: StatutMission[] = [
   StatutMission.DEMANDEE, StatutMission.DEPECHEE, StatutMission.SUR_PLACE, StatutMission.TRANSPORT, StatutMission.TERMINEE,
@@ -25,7 +27,7 @@ const ETAPES_MISSION: StatutMission[] = [
   selector: 'app-ambulance',
   imports: [
     DatePipe, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, BlocSection, Champ, EnTetePage, EtatErreur,
-    EtatVide, LibelleCodePipe, ValeurMono,
+    EtatVide, LangageClairPipe, LibelleCodePipe, ValeurMono,
   ],
   templateUrl: './ambulance.html',
   styleUrl: './ambulance.scss',
@@ -34,6 +36,8 @@ export default class Ambulance {
   private readonly portail = inject(PortailService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly session = inject(SessionService);
+  protected readonly mode = inject(ModeTechnique);
+  protected readonly clair = messageErreurClair;
 
   /** ?mission=AMB-… (lien depuis une autre page). */
   readonly mission = input<string>();
@@ -46,7 +50,7 @@ export default class Ambulance {
   /** Mission choisie à la main (champ AMB-… ou ?mission=) plutôt que la mission en cours du patient. */
   protected readonly choixManuel = signal(false);
   protected readonly etapes = ETAPES_MISSION;
-  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Suivi ambulance' }];
+  protected readonly fil = computed<ElementFil[]>(() => [{ libelle: this.session.titreDossier() }, { libelle: 'Suivi ambulance' }]);
   private abonnement?: Subscription;
 
   constructor() {
@@ -139,6 +143,3 @@ export default class Ambulance {
   }
 }
 
-function sansNotification(): HttpContext {
-  return new HttpContext().set(SANS_NOTIFICATION, true);
-}

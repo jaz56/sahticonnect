@@ -87,7 +87,7 @@ describe('FichePatient (réponse GraphQL partielle)', () => {
     const puces = el.querySelectorAll('[data-testid="service-indisponible"]');
     expect(puces).toHaveLength(2); // couverture + historique de soins
     expect(el.querySelector('[data-testid="couverture"] [data-testid="service-indisponible"]')!.textContent)
-      .toContain('Service indisponible (dossier-cnam)');
+      .toContain('Indisponible : service de la CNAM');
     expect(el.textContent).not.toContain('Non couvert');
   });
 

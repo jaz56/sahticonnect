@@ -31,7 +31,7 @@ describe('Ambulance (suivi de la mission en cours)', () => {
       providers: [
         provideRouter([]),
         { provide: LOCALE_ID, useValue: 'fr-TN' },
-        { provide: SessionService, useValue: { patientId: signal('PAT-0001') } },
+        { provide: SessionService, useValue: { patientId: signal('PAT-0001'), titreDossier: signal('Mon dossier') } },
         {
           provide: PortailService, useValue: {
             listerMissionsAmbulance: (p: unknown) => { appels.push(['lister', p]); return of(missionsEnCours); },

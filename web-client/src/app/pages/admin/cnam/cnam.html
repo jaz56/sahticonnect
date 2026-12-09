@@ -1,22 +1,29 @@
-<app-en-tete-page [fil]="fil" titre="Dossier CNAM" sousTitre="Les 4 opérations SOAP 1.1 de dossier-cnam, via la gateway"
+<app-en-tete-page [fil]="fil" titre="Droits et facturation CNAM" sousTitre="Droits des assurés, comparaison des garanties, historique et feuilles de soins"
+                  sousTitreTechnique="Les 4 opérations SOAP 1.1 de dossier-cnam, via la gateway"
                   [protocoles]="['SOAP']" appel="POST http://localhost:8080/api/cnam/ws, espace de noms http://sahticonnect.tn/cnam" />
 
 <div class="sc-page">
-  @if (envoi()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Requête SOAP en cours" /> }
+  @if (envoi()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Demande en cours" /> }
 
   <!-- Fault et XML échangés, communs aux 4 opérations -->
   <ng-template #echange let-r>
     @if (r.fault; as f) {
       <div class="fault" data-testid="soap-fault" role="alert">
-        <div class="sc-cluster">
-          <span class="titre-fault">SOAP Fault</span>
-          <span class="sc-etiquette">{{ f.faultcode }}</span>
-          @if (f.code) { <span class="sc-etiquette code">{{ f.code }}</span> }
-        </div>
-        <p class="sc-coupure">{{ f.faultstring }}</p>
-        @if (f.detail && f.detail !== f.faultstring) { <p class="detail sc-coupure">{{ f.detail }}</p> }
+        @if (mode.actif()) {
+          <div class="sc-cluster">
+            <span class="titre-fault">SOAP Fault</span>
+            <span class="sc-etiquette">{{ f.faultcode }}</span>
+            @if (f.code) { <span class="sc-etiquette code">{{ f.code }}</span> }
+          </div>
+          <p class="sc-coupure">{{ f.faultstring }}</p>
+          @if (f.detail && f.detail !== f.faultstring) { <p class="detail sc-coupure">{{ f.detail }}</p> }
+        } @else {
+          <span class="titre-fault">La demande n'a pas abouti</span>
+          <p class="sc-coupure">{{ messageFault(f) }}</p>
+        }
       </div>
     }
+    @if (mode.actif()) {
     <mat-tab-group class="sc-segmente" mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms" [disableRipple]="true">
       <mat-tab label="Enveloppe envoyée">
         <div class="xml-bloc">
@@ -31,13 +38,14 @@
         </div>
       </mat-tab>
     </mat-tab-group>
+    }
   </ng-template>
 
   <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms" class="operations" [disableRipple]="true">
     <!-- ===================== verifierDroitsCNAM ===================== -->
-    <mat-tab label="verifierDroitsCNAM">
+    <mat-tab [label]="mode.actif() ? 'verifierDroitsCNAM' : 'Vérifier les droits'">
       <div class="onglet sc-stack">
-        <app-bloc-section titre="Requête" sousTitre="verifierDroitsCNAMRequest : droits ouverts, taux et montants estimés pour un acte">
+        <app-bloc-section titre="Demande" sousTitre="Droits ouverts, taux et montants estimés pour un acte" sousTitreTechnique="verifierDroitsCNAMRequest : droits ouverts, taux et montants estimés pour un acte">
           <div class="sc-form-grid">
             <app-champ libelle="Patient" pour="verif-patient">
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -49,7 +57,7 @@
             <app-champ libelle="Code vignette CNAM" pour="verif-vignette">
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <input matInput id="verif-vignette" class="sc-mono" [(ngModel)]="verifier.vignette" data-testid="vignette" />
-                <mat-hint>La vignette d'un autre patient provoque un Fault VIGNETTE_INVALIDE.</mat-hint>
+                <mat-hint>{{ mode.actif() ? "La vignette d'un autre patient provoque un Fault VIGNETTE_INVALIDE." : "La vignette d'un autre patient est refusée." }}</mat-hint>
               </mat-form-field>
             </app-champ>
             <app-champ libelle="Lettre-clé" pour="verif-lettre">
@@ -76,13 +84,13 @@
         </app-bloc-section>
 
         @if (resultatVerifier(); as r) {
-          <app-bloc-section titre="Réponse" sousTitre="verifierDroitsCNAMResponse">
+          <app-bloc-section titre="Résultat" sousTitreTechnique="verifierDroitsCNAMResponse">
             <div class="sc-stack sc-stack--24">
               @if (r.resultat; as d) {
                 <dl class="sc-champs" data-testid="resultat-verifier">
                   <div><dt>Assuré</dt><dd>{{ d.assure.prenom }} {{ d.assure.nom }}</dd></div>
                   <div><dt>Matricule</dt><dd><app-valeur-mono [valeur]="d.assure.matriculeCNAM" /></dd></div>
-                  <div><dt>Filière</dt><dd>{{ d.assure.filiere }}@if (d.assure.apci) { , APCI <app-valeur-mono [valeur]="d.assure.codeAPCI" /> }</dd></div>
+                  <div><dt>Filière</dt><dd>{{ d.assure.filiere | libelleCode }}@if (d.assure.apci) { , APCI <app-valeur-mono [valeur]="d.assure.codeAPCI" /> }</dd></div>
                   <div><dt>Vignette</dt><dd><app-valeur-mono [valeur]="d.assure.codeVignetteCNAM" /></dd></div>
                   <div><dt>Valable jusqu'au</dt><dd><app-valeur-mono [valeur]="d.assure.dateFinValidite | date: 'dd/MM/yyyy'" /></dd></div>
                   <div><dt>Couverture</dt>
@@ -105,9 +113,9 @@
     </mat-tab>
 
     <!-- ===================== comparerGaranties ===================== -->
-    <mat-tab label="comparerGaranties">
+    <mat-tab [label]="mode.actif() ? 'comparerGaranties' : 'Comparer les garanties'">
       <div class="onglet sc-stack">
-        <app-bloc-section titre="Requête" sousTitre="comparerGarantiesRequest : même soins, deux offres, part patient comparée">
+        <app-bloc-section titre="Demande" sousTitre="Mêmes soins, deux offres : la part restant au patient est comparée" sousTitreTechnique="comparerGarantiesRequest : même soins, deux offres, part patient comparée">
           <div class="sc-stack sc-stack--24">
             <div class="sc-form-grid">
               <app-champ libelle="Patient" pour="comp-patient">
@@ -132,9 +140,9 @@
                     <app-champ libelle="Filière" [pour]="'comp-filiere-' + o">
                       <mat-form-field appearance="outline" subscriptSizing="dynamic">
                         @if (o === 'A') {
-                          <mat-select [id]="'comp-filiere-' + o" [(ngModel)]="comparer.filiereA">@for (f of filieres; track f) { <mat-option [value]="f">{{ f }}</mat-option> }</mat-select>
+                          <mat-select [id]="'comp-filiere-' + o" [(ngModel)]="comparer.filiereA">@for (f of filieres; track f) { <mat-option [value]="f">{{ f | libelleCode }}</mat-option> }</mat-select>
                         } @else {
-                          <mat-select [id]="'comp-filiere-' + o" [(ngModel)]="comparer.filiereB">@for (f of filieres; track f) { <mat-option [value]="f">{{ f }}</mat-option> }</mat-select>
+                          <mat-select [id]="'comp-filiere-' + o" [(ngModel)]="comparer.filiereB">@for (f of filieres; track f) { <mat-option [value]="f">{{ f | libelleCode }}</mat-option> }</mat-select>
                         }
                       </mat-form-field>
                     </app-champ>
@@ -156,7 +164,7 @@
         </app-bloc-section>
 
         @if (resultatComparer(); as r) {
-          <app-bloc-section titre="Réponse" sousTitre="comparerGarantiesResponse">
+          <app-bloc-section titre="Résultat" sousTitreTechnique="comparerGarantiesResponse">
             <div class="sc-stack sc-stack--24">
               @if (r.resultat; as d) {
                 <dl class="sc-champs">
@@ -183,9 +191,9 @@
     </mat-tab>
 
     <!-- ===================== consulterHistorique ===================== -->
-    <mat-tab label="consulterHistorique">
+    <mat-tab [label]="mode.actif() ? 'consulterHistorique' : 'Historique des soins'">
       <div class="onglet sc-stack">
-        <app-bloc-section titre="Requête" sousTitre="consulterHistoriqueRequest : assuré, vignette et historique de soins">
+        <app-bloc-section titre="Demande" sousTitre="Assuré, vignette et soins remboursés" sousTitreTechnique="consulterHistoriqueRequest : assuré, vignette et historique de soins">
           <div class="sc-form-grid">
             <app-champ libelle="Patient" pour="hist-patient">
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -211,10 +219,10 @@
         </app-bloc-section>
 
         @if (resultatHistorique(); as r) {
-          <app-bloc-section titre="Réponse" sousTitre="consulterHistoriqueResponse">
+          <app-bloc-section titre="Résultat" sousTitreTechnique="consulterHistoriqueResponse">
             <div class="sc-stack sc-stack--24">
               @if (r.resultat; as d) {
-                <p class="sc-secondaire resume">{{ d.assure.prenom }} {{ d.assure.nom }}, {{ d.entrees.length }} entrée(s)</p>
+                <p class="sc-secondaire resume">{{ d.assure.prenom }} {{ d.assure.nom }}, {{ d.entrees.length }} {{ d.entrees.length > 1 ? 'soins' : 'soin' }}</p>
                 <div class="sc-tableau-conteneur">
                   <table class="sc-tableau">
                     <thead><tr><th scope="col">Date</th><th scope="col">Établissement</th><th scope="col">Diagnostic</th><th scope="col">Actes</th><th scope="col">Feuille</th></tr></thead>
@@ -240,9 +248,9 @@
     </mat-tab>
 
     <!-- ===================== emettreFeuilleDeSoins ===================== -->
-    <mat-tab label="emettreFeuilleDeSoins">
+    <mat-tab [label]="mode.actif() ? 'emettreFeuilleDeSoins' : 'Émettre une feuille de soins'">
       <div class="onglet sc-stack">
-        <app-bloc-section titre="Requête" sousTitre="emettreFeuilleDeSoinsRequest : feuille certifiée, montants calculés avec les lettres-clés">
+        <app-bloc-section titre="Demande" sousTitre="Feuille certifiée, montants calculés avec les lettres-clés" sousTitreTechnique="emettreFeuilleDeSoinsRequest : feuille certifiée, montants calculés avec les lettres-clés">
           <div class="sc-form-grid">
             <app-champ libelle="Patient" pour="emet-patient">
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -281,12 +289,12 @@
         </app-bloc-section>
 
         @if (resultatEmettre(); as r) {
-          <app-bloc-section titre="Réponse" sousTitre="emettreFeuilleDeSoinsResponse">
+          <app-bloc-section titre="Résultat" sousTitreTechnique="emettreFeuilleDeSoinsResponse">
             <div class="sc-stack sc-stack--24">
               @if (r.resultat; as f) {
                 <dl class="sc-champs">
                   <div><dt>Feuille</dt><dd><app-valeur-mono [valeur]="f.numero" /></dd></div>
-                  <div><dt>Statut</dt><dd><app-badge-niveau [valeur]="f.statut === 'CERTIFIEE' ? 'NORMAL' : 'A_REGULARISER'" [libelle]="f.statut" /></dd></div>
+                  <div><dt>Statut</dt><dd><app-badge-niveau [valeur]="f.statut === 'CERTIFIEE' ? 'NORMAL' : 'A_REGULARISER'" [libelle]="f.statut | libelleCode" /></dd></div>
                   <div><dt>Date des soins</dt><dd><app-valeur-mono [valeur]="f.dateSoins | date: 'dd/MM/yyyy'" /></dd></div>
                   <div><dt>Établissement</dt><dd>{{ f.etablissement }}</dd></div>
                   <div><dt>Médecin</dt><dd>{{ f.medecin }}</dd></div>

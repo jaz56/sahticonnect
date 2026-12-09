@@ -1,0 +1,180 @@
+<div class="accueil-public" data-testid="accueil-public">
+  <!-- ===================== Présentation ===================== -->
+  <section class="heros" aria-labelledby="titre-heros">
+    <div class="heros-contenu">
+      <div class="heros-texte">
+        <p class="surtitre">Télésurveillance médicale à domicile</p>
+        <h1 id="titre-heros">Vos patients suivis à domicile, pris en charge à la seconde près.</h1>
+        <p class="accroche">
+          SahtiConnect relie les patients atteints de maladies chroniques, leurs médecins et la CNAM. Dès qu'une mesure
+          sort de la normale, la bonne intervention est organisée, les droits du patient sont vérifiés et les soins sont
+          facturés, sans papier.
+        </p>
+        <div class="appel-action">
+          <button mat-flat-button type="button" class="bouton-principal" (click)="auth.connecter()" data-testid="connexion-accueil">
+            Se connecter
+          </button>
+          <a mat-button href="#comment-ca-marche" (click)="$event.preventDefault(); allerA('comment-ca-marche')">Comment ça marche</a>
+        </div>
+      </div>
+
+      <!-- illustration : fiche de suivi (courbe, seuil franchi) et prise en charge validée -->
+      <svg class="illustration-heros" viewBox="0 0 440 320" aria-hidden="true" focusable="false">
+        <circle cx="300" cy="150" r="140" class="fond-pale" />
+        <g class="carte">
+          <rect x="24" y="44" width="304" height="176" rx="12" />
+          <rect x="48" y="68" width="92" height="10" rx="5" class="trait-texte fort" />
+          <rect x="48" y="86" width="140" height="8" rx="4" class="trait-texte" />
+          <line x1="48" y1="132" x2="304" y2="132" class="seuil" />
+          <polyline class="courbe" points="48,168 84,168 98,160 112,172 128,166 150,166 164,150 176,184 190,108 204,176 222,164 248,166 262,158 276,170 304,166" />
+          <circle cx="190" cy="108" r="13" class="alerte-halo" />
+          <circle cx="190" cy="108" r="6" class="alerte-point" />
+          <rect x="48" y="196" width="64" height="8" rx="4" class="trait-texte" />
+          <rect x="240" y="196" width="64" height="8" rx="4" class="trait-texte" />
+        </g>
+        <g class="carte decalee">
+          <rect x="212" y="186" width="204" height="110" rx="12" />
+          <circle cx="250" cy="226" r="18" class="pastille" />
+          <path d="M241 226 l6 6 l12 -12" class="coche" />
+          <rect x="280" y="214" width="108" height="10" rx="5" class="trait-texte fort" />
+          <rect x="280" y="232" width="80" height="8" rx="4" class="trait-texte" />
+          <rect x="236" y="264" width="152" height="8" rx="4" class="trait-texte" />
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ===================== Comment ça marche ===================== -->
+  <section class="bande" id="comment-ca-marche" aria-labelledby="titre-fonctionnement">
+    <div class="bande-contenu">
+      <h2 id="titre-fonctionnement">Comment ça marche</h2>
+      <ol class="etapes">
+        <li class="etape">
+          <svg viewBox="0 0 160 112" aria-hidden="true" focusable="false">
+            <rect x="8" y="8" width="144" height="96" rx="10" class="fond-pale" />
+            <path d="M44 58 L80 30 L116 58 V90 H44 Z" class="contour" />
+            <polyline points="54,72 68,72 74,62 82,82 90,66 96,72 106,72" class="courbe" />
+          </svg>
+          <span class="numero">1</span>
+          <h3>Les constantes sont mesurées à domicile</h3>
+          <p>Fréquence cardiaque, tension, saturation en oxygène, température, chutes : les capteurs du patient transmettent
+            leurs mesures en continu, sans qu'il ait à se déplacer.</p>
+        </li>
+        <li class="etape">
+          <svg viewBox="0 0 160 112" aria-hidden="true" focusable="false">
+            <rect x="8" y="8" width="144" height="96" rx="10" class="fond-pale" />
+            <line x1="24" y1="48" x2="136" y2="48" class="seuil" />
+            <polyline points="24,84 46,80 62,82 78,70 92,74 104,36 116,78 136,74" class="courbe" />
+            <circle cx="104" cy="36" r="11" class="alerte-halo" />
+            <circle cx="104" cy="36" r="5" class="alerte-point" />
+          </svg>
+          <span class="numero">2</span>
+          <h3>Une anomalie déclenche une alerte</h3>
+          <p>Quand une mesure franchit un seuil, l'alerte part immédiatement, avec son niveau de gravité, et s'affiche en
+            direct chez le médecin du patient.</p>
+        </li>
+        <li class="etape">
+          <svg viewBox="0 0 160 112" aria-hidden="true" focusable="false">
+            <rect x="8" y="8" width="144" height="96" rx="10" class="fond-pale" />
+            <rect x="40" y="22" width="64" height="76" rx="6" class="contour plein" />
+            <rect x="50" y="36" width="36" height="6" rx="3" class="trait-texte fort" />
+            <rect x="50" y="50" width="44" height="5" rx="2.5" class="trait-texte" />
+            <rect x="50" y="62" width="32" height="5" rx="2.5" class="trait-texte" />
+            <circle cx="108" cy="80" r="17" class="pastille" />
+            <path d="M100 80 l6 6 l11 -11" class="coche" />
+          </svg>
+          <span class="numero">3</span>
+          <h3>La prise en charge est organisée et remboursée</h3>
+          <p>Ambulance ou rendez-vous d'urgence selon la gravité, droits CNAM vérifiés, feuille de soins émise : chaque
+            étape est suivie jusqu'au remboursement.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===================== Pour qui ===================== -->
+  <section class="bande blanche" aria-labelledby="titre-pour-qui">
+    <div class="bande-contenu">
+      <h2 id="titre-pour-qui">Pour qui</h2>
+      <div class="publics">
+        <article class="public">
+          <mat-icon aria-hidden="true">person</mat-icon>
+          <h3>Patients</h3>
+          <ul>
+            <li>Vos rendez-vous, vos ordonnances et votre profil réunis au même endroit.</li>
+            <li>Le suivi de votre ambulance en direct, jusqu'à l'établissement.</li>
+            <li>Un assistant qui répond à vos questions pratiques, sans jamais remplacer votre médecin.</li>
+          </ul>
+        </article>
+        <article class="public">
+          <mat-icon aria-hidden="true">stethoscope</mat-icon>
+          <h3>Médecins</h3>
+          <ul>
+            <li>Vos patients classés par niveau de risque, les plus fragiles en premier.</li>
+            <li>Les alertes en temps réel, avec l'évolution des constantes de chaque patient.</li>
+            <li>Les interventions déjà organisées, sans ressaisie ni appel téléphonique.</li>
+          </ul>
+        </article>
+        <article class="public">
+          <mat-icon aria-hidden="true">account_balance</mat-icon>
+          <h3>Établissements et CNAM</h3>
+          <ul>
+            <li>Les droits du patient vérifiés avant chaque intervention.</li>
+            <li>Des feuilles de soins émises automatiquement, montants calculés selon la couverture.</li>
+            <li>Les dossiers à régulariser repérés d'emblée, sans retarder les soins.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Points forts ===================== -->
+  <section class="bande" aria-labelledby="titre-points-forts">
+    <div class="bande-contenu">
+      <h2 id="titre-points-forts">Points forts</h2>
+      <ul class="points-forts">
+        <li>
+          <mat-icon aria-hidden="true">notifications_active</mat-icon>
+          <div>
+            <h3>Alertes en temps réel</h3>
+            <p>L'équipe médicale est prévenue au moment même où la mesure est prise, pas au prochain rendez-vous.</p>
+          </div>
+        </li>
+        <li>
+          <mat-icon aria-hidden="true">emergency</mat-icon>
+          <div>
+            <h3>Les urgences d'abord, même sans couverture</h3>
+            <p>Une intervention n'attend jamais la vérification des droits : un patient non couvert est pris en charge,
+              sa facturation est régularisée ensuite.</p>
+          </div>
+        </li>
+        <li>
+          <mat-icon aria-hidden="true">shield_person</mat-icon>
+          <div>
+            <h3>Données protégées, accès par rôle</h3>
+            <p>Chaque utilisateur ne voit que ce que son rôle autorise : un patient n'accède qu'à son propre dossier.</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== Accès de démonstration ===================== -->
+  <section class="bande blanche derniere" aria-labelledby="titre-demo">
+    <div class="bande-contenu">
+      <aside class="demo" aria-labelledby="titre-demo" data-testid="acces-demonstration">
+        <div>
+          <h2 id="titre-demo" class="sc-titre-section">Accès de démonstration</h2>
+          <p class="sc-secondaire">Plateforme de démonstration, avec des patients et des données fictifs.</p>
+        </div>
+        <dl class="comptes">
+          <div><dt>Patient</dt><dd class="sc-mono">ahmed</dd></div>
+          <div><dt>Médecin</dt><dd class="sc-mono">dr.chaabane</dd></div>
+          <div><dt>Administrateur</dt><dd class="sc-mono">admin</dd></div>
+          <div><dt>Mot de passe</dt><dd class="sc-mono">demo</dd></div>
+        </dl>
+        <button mat-stroked-button type="button" (click)="auth.connecter()">Se connecter</button>
+      </aside>
+    </div>
+  </section>
+</div>

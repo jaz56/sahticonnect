@@ -32,7 +32,7 @@ export default class MesRdv {
   private readonly notifications = inject(NotificationService);
   protected readonly session = inject(SessionService);
 
-  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Rendez-vous' }];
+  protected readonly fil = computed<ElementFil[]>(() => [{ libelle: this.session.titreDossier() }, { libelle: 'Rendez-vous' }]);
   protected readonly rendezVous = signal<RendezVous[]>([]);
   /** 10 lignes, puis « Voir tout ». */
   protected readonly LIGNES = 10;

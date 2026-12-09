@@ -433,3 +433,27 @@ table.sc-tableau {
   --mat-progress-bar-track-height: 2px;
   --mat-progress-bar-active-indicator-height: 2px;
 }
+
+// ===================== Menu de l'utilisateur (barre du haut) : identité, mode technique, déconnexion =====================
+.menu-utilisateur {
+  min-width: 240px !important;
+
+  .identite {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sc-e-4);
+    height: auto;
+    padding-block: var(--sc-e-12);
+    opacity: 1;
+
+    .mat-mdc-menu-item-text { display: flex; flex-direction: column; gap: var(--sc-e-4); }
+    .nom { font-weight: var(--sc-graisse-forte); color: var(--sc-encre); }
+    .role { font-size: var(--sc-t-12); line-height: var(--sc-lh-12); color: var(--sc-encre-secondaire); }
+  }
+
+  .ligne-mode {
+    padding: var(--sc-e-12) var(--sc-e-16);
+    border-block: var(--sc-trait) solid var(--sc-bordure);
+  }
+}

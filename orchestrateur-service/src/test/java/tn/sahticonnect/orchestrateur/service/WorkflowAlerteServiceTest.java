@@ -241,7 +241,7 @@ class WorkflowAlerteServiceTest {
         // le médecin est prévenu malgré tout : fiche publiée à l'état ECHEC
         assertThat(ficheCreee()).satisfies(f -> {
             assertThat(f.etat()).isEqualTo("ECHEC");
-            assertThat(f.description()).contains("NON déclenchée");
+            assertThat(f.description()).contains("intervention non déclenchée");
         });
         assertThat(statuts(wf, 1)).containsExactly(StatutEtape.OK, StatutEtape.OK, StatutEtape.ECHEC, StatutEtape.OK,
                 StatutEtape.IGNOREE);

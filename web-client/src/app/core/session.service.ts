@@ -35,6 +35,8 @@ export class SessionService {
       : this.patientChoisi(),
   );
   readonly patient = computed(() => PATIENTS.find((p) => p.id === this.patientId()) ?? PATIENTS[0]);
+  /** Titre de la rubrique du dossier : « Mon dossier » pour le patient, « Dossier du patient » pour le médecin et l'admin. */
+  readonly titreDossier = computed(() => (this.authentification.estPatient() ? 'Mon dossier' : 'Dossier du patient'));
 
   constructor() {
     effect(() => ecrire(CLE_PATIENT, this.patientChoisi()));

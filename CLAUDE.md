@@ -178,6 +178,23 @@ Une base PostgreSQL par service (database-per-service).
     une transaction par base) : la démo garde ses données d'origine. `E2E_REMISE_EN_ETAT=0` pour désactiver.
   - README racine : scénario « résilience + assistant » (stop portail → alerte → ECHEC, fiche publiée → start →
     l'assistant relance → FACTUREE).
+- [x] Rectifications de l'interface : accès « simple et transparent »
+  - `ModeTechnique` (localStorage `sahticonnect.modeTechnique`, désactivé par défaut), interrupteur dans le menu de
+    l'utilisateur. Mode normal : aucun protocole, service, URL, code interne ni exception visibles. Mode technique :
+    étiquettes de protocole, `LigneTechnique`, `sousTitreTechnique`, XML CNAM, ligne « via » + badge de l'assistant,
+    page `/architecture` (schéma + état technique ; garde : redirige vers / hors mode technique).
+  - Langage clair centralisé : `core/langage-clair.ts` (`langageClair`, pipe `clair`, `messageEtape`,
+    `messageErreurClair`, `serviceClair`) ; assistant : `assistant/langage.py` (`clair`, `texte_erreur`, `motif_echec`),
+    appliqué aux résumés du mode règles, aux cartes d'action et aux messages de résultat ; consigne 7 du prompt IA.
+  - Libellés : « Prises en charge », « Droits et facturation CNAM », « Mon dossier » (patient ; « Dossier du patient »
+    pour médecin/admin) ; FICHE_PUBLIEE = « Médecin informé », COMPENSE = « Compensée ».
+  - Accueils : public (présentation, accès de démonstration), patient, médecin (query `AccueilMedecin`), admin (bilan
+    du jour, état des services en clair, « Simuler une alerte »).
+  - Keycloak : `supportedLocales` = ["fr"] (l'internationalisation reste active : désactivée, Keycloak passe en anglais).
+  - Orchestrateur : description d'intervention en clair (« Alerte élevée … intervention non déclenchée (service des
+    rendez-vous momentanément indisponible) »).
+  - Tests : `e2e/sans-jargon.e2e.ts`, `langage-clair.spec.ts`, `tests/test_langage.py` ; mise-en-page avec carte
+    d'action exécutée et passage « admin-technique ».
 - [ ] Étape 8 : tests et documentation
 
 Ordre de réalisation : 7 → 5 → 6 → bonus (Keycloak) → 8.

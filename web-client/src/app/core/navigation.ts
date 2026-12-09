@@ -4,7 +4,7 @@ export interface EntreeMenu {
   libelle: string;
   icone: string;
   lien: string;
-  /** Protocole consommé par l'écran (affiché dans le menu, pour la démo). */
+  /** Protocole consommé par l'écran (affiché dans le menu en mode technique seulement). */
   protocole: 'REST' | 'GraphQL' | 'SOAP' | 'REST + SSE' | '—';
 }
 
@@ -18,7 +18,7 @@ export interface SectionMenu {
 /** Menu : chaque section n'apparaît que pour les rôles du jeton. */
 export const SECTIONS: readonly SectionMenu[] = [
   {
-    titre: 'Dossier patient',
+    titre: 'Mon dossier',
     roles: ['PATIENT', 'MEDECIN', 'ADMIN'],
     entrees: [
       { libelle: 'Profil', icone: 'badge', lien: '/patient/profil', protocole: 'REST' },
@@ -40,8 +40,8 @@ export const SECTIONS: readonly SectionMenu[] = [
     titre: 'Administration',
     roles: ['ADMIN'],
     entrees: [
-      { libelle: 'Workflows', icone: 'account_tree', lien: '/admin/workflows', protocole: 'REST + SSE' },
-      { libelle: 'CNAM (SOAP)', icone: 'receipt_long', lien: '/admin/cnam', protocole: 'SOAP' },
+      { libelle: 'Prises en charge', icone: 'account_tree', lien: '/admin/workflows', protocole: 'REST + SSE' },
+      { libelle: 'Droits et facturation CNAM', icone: 'receipt_long', lien: '/admin/cnam', protocole: 'SOAP' },
     ],
   },
 ];

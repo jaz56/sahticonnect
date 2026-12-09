@@ -13,7 +13,8 @@ import {
 } from '../../../graphql/generated';
 import { SessionService } from '../../../core/session.service';
 import { NotificationService } from '../../../core/notification.service';
-import { BadgeNiveau, BlocSection, ElementFil, EnTetePage, EtatVide, LibelleCodePipe, ValeurMono } from '../../../shared/ui';
+import { BadgeNiveau, BlocSection, ElementFil, EnTetePage, EtatVide, LangageClairPipe, LibelleCodePipe, ValeurMono } from '../../../shared/ui';
+import { ModeTechnique } from '../../../core/mode-technique.service';
 import { LIBELLES_CONSTANTES, LIBELLES_INTERVENTIONS, libelle } from '../../../shared/libelles';
 
 type AlerteDirecte = NouvelleAlerteSubscription['nouvelleAlerte'];
@@ -30,7 +31,7 @@ const MAX_EN_LISTE = 50;
   selector: 'app-alertes-direct',
   imports: [
     DatePipe, DecimalPipe, RouterLink, MatSlideToggleModule, MatButtonModule, MatTooltipModule, BadgeNiveau, BlocSection,
-    EnTetePage, EtatVide, LibelleCodePipe, ValeurMono,
+    EnTetePage, EtatVide, LangageClairPipe, LibelleCodePipe, ValeurMono,
   ],
   templateUrl: './alertes-direct.html',
   styleUrl: './alertes-direct.scss',
@@ -40,6 +41,7 @@ export default class AlertesDirect {
   private readonly interventionsGql = inject(NouvelleInterventionGQL);
   private readonly notifications = inject(NotificationService);
   protected readonly session = inject(SessionService);
+  protected readonly mode = inject(ModeTechnique);
 
   /** false : tous les patients ; true : seulement le patient choisi dans la barre du haut. */
   protected readonly patientCourantSeulement = signal(false);

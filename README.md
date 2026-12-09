@@ -35,8 +35,9 @@ Le détail des comptes est dans [Utilisateurs de démo](#sécurité-bonus--keycl
 | **Bonus 2** | Sécurité Keycloak : OIDC Authorization Code + PKCE, JWT vérifié par la gateway, rôles, contrôle d'appartenance | [Sécurité](#sécurité-bonus--keycloak-oidc-et-jwt) |
 | **Bonus 3** | Identifiant de corrélation dans tous les services (HTTP et gRPC), propagé sur chaque appel, même format de journal | [Suivre une requête](#suivre-une-requête-dans-tous-les-services-bonus) |
 | **Bonus 4** | Assistant conversationnel (FastAPI) : outils par rôle sur les 3 protocoles via la gateway, jeton relayé, actions confirmées, mode IA (Claude) ou mode règles hors ligne | [assistant-service](assistant-service/README.md) |
-| **Interface** | Système de design « dossier clinique » (tokens, Material 3 personnalisé, primitives de mise en page), thème Keycloak assorti, favicon, contrôle automatique de la mise en page | [README du client web](web-client/README.md#système-de-design) |
-| **Tests** | `mvnw verify` par service, Vitest, Playwright (16 tests contre la stack, données de démo restaurées à la fin), pytest (assistant), scripts PowerShell par protocole | [Tester](#tester) |
+| **Interface** | Système de design « dossier clinique » (tokens, Material 3 personnalisé, primitives de mise en page), thème Keycloak assorti (français uniquement), favicon, contrôle automatique de la mise en page | [README du client web](web-client/README.md#système-de-design) |
+| | Accès simple et transparent : langage clair partout, accueil public de présentation, accueil propre à chaque rôle ; « Mode technique » (désactivé par défaut) pour la démonstration | [Mode technique](#mode-technique-langage-clair-par-défaut) |
+| **Tests** | `mvnw verify` par service, Vitest, Playwright (contre la stack, données de démo restaurées à la fin ; test « sans jargon »), pytest (assistant), scripts PowerShell par protocole | [Tester](#tester) |
 
 ## Contrats et captures
 
@@ -54,10 +55,35 @@ visuelle, écran par écran : [`docs/captures/refonte/phase-b/`](docs/captures/r
 
 | | | |
 |---|---|---|
-| [Accueil](docs/captures/01-accueil.png) | [Prise de RDV](docs/captures/02-prise-rdv.png) | [Tableau de bord](docs/captures/03-tableau-de-bord.png) |
-| [Fiche patient](docs/captures/04-fiche-patient.png) | [Alertes en direct](docs/captures/05-alertes-direct.png) | [Workflows](docs/captures/06-workflows.png) |
-| [CNAM (SOAP)](docs/captures/07-cnam-soap.png) | [SOAP Fault (XML)](docs/captures/08-cnam-fault-xml.png) | [Réponse partielle](docs/captures/09-reponse-partielle.png) |
+| [Accueil public](docs/captures/00-accueil-public.png) | [Accueil admin](docs/captures/01-accueil.png) | [Accueil patient](docs/captures/14-accueil-patient.png) |
+| [Accueil médecin](docs/captures/15-accueil-medecin.png) | [Prise de RDV](docs/captures/02-prise-rdv.png) | [Tableau de bord](docs/captures/03-tableau-de-bord.png) |
+| [Fiche patient](docs/captures/04-fiche-patient.png) | [Alertes en direct](docs/captures/05-alertes-direct.png) | [Prises en charge](docs/captures/06-workflows.png) |
+| [Droits et facturation CNAM](docs/captures/07-cnam-soap.png) | [Erreur SOAP (XML, mode technique)](docs/captures/08-cnam-fault-xml.png) | [Réponse partielle](docs/captures/09-reponse-partielle.png) |
 | [Saga : compensation](docs/captures/10-saga-compensation.png) | [Connexion Keycloak](docs/captures/11-connexion-keycloak.png) | [Accès refusé](docs/captures/12-acces-refuse.png) |
+| [Menu : mode technique](docs/captures/16-menu-mode-technique.png) | [Architecture (mode technique)](docs/captures/13-architecture.png) | |
+
+## Mode technique (langage clair par défaut)
+
+L'énoncé demande un accès « simple et transparent » : par défaut, l'interface ne montre **aucun terme technique**.
+Ni protocole (REST, GraphQL, SOAP, SSE, gRPC), ni nom de service, ni URL, ni code interne (INTERVENTION_DECLENCHEE,
+ACCES_REFUSE…), ni exception. Les libellés sont métier : « Prises en charge », « Droits et facturation CNAM »,
+« Mon dossier » ; étapes « Alerte reçue → Droits vérifiés → Intervention déclenchée → Médecin informé → Facturée »
+(ou « Compensée », « Échec ») ; erreurs reformulées (« Le service des rendez-vous est momentanément indisponible.
+L'intervention n'a pas été déclenchée, le médecin a été prévenu. »). L'assistant répond lui aussi en langage clair.
+
+Le **« Mode technique »** (interrupteur dans le menu de l'utilisateur, en haut à droite ; mémorisé dans le navigateur,
+désactivé par défaut) remet tout ce qui sert à la démonstration : protocoles dans la barre latérale, appel réel sous
+chaque titre (`GET /api/…`, `query …`, `subscription …`), messages bruts des étapes et durées, échanges XML de la CNAM,
+ligne « via REST · portail-patient · 27 ms » et mode (IA ou règles) de l'assistant, et la page **Architecture**
+(schéma et état technique des services, dont la gateway).
+
+Accueils : page de présentation publique (déconnecté, accès de démonstration `ahmed`, `dr.chaabane`, `admin` / `demo`) ;
+patient : prochain RDV, ordonnances actives, ambulance en cours, raccourcis ; médecin : patients à risque, alertes non
+résolues, dernières interventions ; admin : bilan du jour (alertes, prises en charge en cours / facturées / en échec,
+parts CNAM et patient), état des services en langage clair et « Simuler une alerte ».
+
+Un test Playwright ([`e2e/sans-jargon.e2e.ts`](web-client/e2e/sans-jargon.e2e.ts)) parcourt tous les écrans des
+3 rôles et l'assistant : aucun de ces termes dans le texte visible en mode normal ; ils réapparaissent en mode technique.
 
 ## Présentation
 
@@ -349,7 +375,7 @@ public (`issuer-uri`, sans découverte). Vérifié : un jeton demandé par `keyc
 |---|---|---|---|
 | `ahmed`, `leila`, `karim`, `sonia`, `hedi` | PATIENT | PAT-0001 … PAT-0005 | Son dossier seulement (profil, RDV, ordonnances, ambulance) |
 | `dr.chaabane`, `dr.haddad`, `dr.kallel` | MEDECIN | – | Dossiers des patients, tableau de bord, fiches, alertes en direct |
-| `admin` | ADMIN | – | Tout, plus workflows (saga) et CNAM (SOAP) |
+| `admin` | ADMIN | – | Tout, plus prises en charge (saga) et droits et facturation CNAM |
 
 **Matrice des droits** (appliquée par la gateway ; le client web masque en plus les menus et garde ses routes,
 pour le confort seulement) :
@@ -449,8 +475,8 @@ logger abrégés) ; le format complet est `logging.pattern.console` dans chaque 
 1. Connecté en `dr.chaabane` : « Alertes en direct » (subscription GraphQL ouverte).
 2. Dans une fenêtre de navigation privée, connecté en `admin` : Accueil → « Simuler une alerte » (PAT-0001,
    CRITIQUE) : l'alerte puis l'intervention apparaissent en direct côté médecin.
-3. `admin` → « Workflows » : la frise des 5 étapes avance en direct (SSE) jusqu'à FACTUREE.
-4. `admin` → « CNAM (SOAP) » : la feuille de soins, et l'onglet XML pour montrer l'enveloppe.
+3. `admin` → « Prises en charge » : la frise des 5 étapes avance en direct (SSE) jusqu'à « Facturée ».
+4. `admin` → « Droits et facturation CNAM » : la feuille de soins ; en mode technique, l'onglet XML montre l'enveloppe.
 5. Connecté en `ahmed` : seulement « Mon dossier » (PAT-0001) ; `/medecin/tableau-de-bord` affiche « Accès refusé ».
 6. `docker compose stop dossier-cnam` : la fiche patient reste affichée, la couverture est remplacée par
    « Service indisponible » (réponse partielle) ; `docker compose start dossier-cnam` pour revenir.
@@ -497,19 +523,22 @@ client web http://localhost:4200, mots de passe `demo`) :
 
 1. **Panne** : `docker compose stop portail-patient`.
 2. **Alerte simulée** : connecté en `admin`, Accueil → « Simuler une alerte » (par exemple PAT-0004, ÉLEVÉE).
-3. **Workflow en ECHEC** : `admin` → « Workflows ». La frise montre :
-   - ALERTE_RECUE et DROITS_VERIFIES OK (dashboard et CNAM répondent) ;
-   - INTERVENTION_DECLENCHEE en ECHEC : le RDV d'urgence n'a pas pu être pris, après 3 tentatives ;
-   - FICHE_PUBLIEE OK : l'intervention est publiée « à l'état ECHEC », le médecin est prévenu ;
-   - FACTUREE ignorée : rien à facturer sans intervention.
+3. **Prise en charge en échec** : `admin` → « Prises en charge ». La frise montre :
+   - « Alerte reçue » et « Droits vérifiés » réussies (dashboard et CNAM répondent) ;
+   - « Intervention déclenchée » en échec : « Le service des rendez-vous est momentanément indisponible.
+     L'intervention n'a pas été déclenchée, le médecin a été prévenu. » (en mode technique : le message brut,
+     après 3 tentatives) ;
+   - « Médecin informé » réussie : l'intervention est publiée en échec, le médecin est prévenu ;
+   - « Facturée » sans objet : rien à facturer sans intervention.
 4. **Reprise** : `docker compose start portail-patient` ; attendre qu'il soit `healthy` (`docker compose ps`).
 5. **L'assistant relance** : toujours en `admin`, bouton « Assistant » :
-   - « Quels workflows sont en échec ? » : le workflow apparaît avec son étape et son motif, et la ligne
-     « via REST · orchestrateur · N ms » montre l'appel réel ;
-   - « Relance le workflow WF-… » : l'assistant PROPOSE la relance dans une carte, rien n'est encore modifié ;
+   - « Quelles prises en charge sont en échec ? » : la prise en charge apparaît avec son étape et son motif ; en
+     mode technique, la ligne « via REST · orchestrateur · N ms » montre l'appel réel ;
+   - « Relance la prise en charge WF-… » : l'assistant PROPOSE la relance dans une carte, rien n'est encore modifié ;
    - « Confirmer » : seules les étapes manquantes sont rejouées (le RDV d'urgence est pris, puis la feuille de soins
      est émise ; la fiche n'est pas republiée).
-6. **FACTUREE** : « Détail du workflow WF-… » dans l'assistant, ou la frise de « Workflows » (étapes de la 2e tentative).
+6. **Facturée** : « Détail de la prise en charge WF-… » dans l'assistant, ou la frise de « Prises en charge »
+   (étapes de la 2e tentative).
 
 Le même scénario, sans interface (PowerShell, jeton du client `scripts`) :
 
@@ -526,7 +555,7 @@ $wf = Invoke-RestMethod -Method Post http://localhost:8080/api/orchestrateur/wor
 # quelques secondes plus tard : ECHEC, étape INTERVENTION_DECLENCHEE
 Invoke-RestMethod "http://localhost:8080/api/orchestrateur/workflows/$($wf.id)" -Headers $h | Select-Object etat, etapeEnEchec
 docker compose start portail-patient
-# puis, dans l'assistant (admin) : « Relance le workflow <id> » → Confirmer → FACTUREE
+# puis, dans l'assistant (admin) : « Relance la prise en charge <id> » → Confirmer → FACTUREE
 ```
 
 Le workflow de démonstration `WF-AAAA-900001` (PAT-0003, déjà en ECHEC sur une base neuve) permet de montrer
@@ -551,9 +580,10 @@ jeton Keycloak avec le client `scripts` ([`docs/tests/jeton-keycloak.ps1`](docs/
 | GraphQL | [`docs/tests/graphql/tester-graphql.ps1`](docs/tests/graphql/tester-graphql.ps1) | Queries, mutations, erreurs et une subscription en WebSocket |
 | Orchestrateur | [`docs/tests/orchestrateur/tester-orchestrateur.ps1`](docs/tests/orchestrateur/tester-orchestrateur.ps1) | Déclenchement manuel, suivi des étapes, idempotence, relance, erreurs |
 | Bout en bout | [`docs/tests/e2e/demo.ps1`](docs/tests/e2e/demo.ps1) | Capteur → telemetrie → orchestrateur → CNAM, portail, dashboard |
-| Assistant | `cd assistant-service; .venv\Scripts\python -m pytest -q` (ou `docker build -f assistant-service/Dockerfile --target tests .`) | 198 tests : contrat, jetons, rôles, chaque outil (gateway simulée), confirmation, injection de prompt, mode règles (15+ phrases par rôle), mode IA et bascule, accord du pluriel, ligne « via » sur résultat vide |
-| Client web | `cd web-client; npx playwright test assistant` | Assistant en mode règles : ahmed lit ses RDV puis en prend un (confirmé) ; leila, résultats vides avec la ligne « via » ; dr.chaabane, patients à risque ; admin relance le workflow de démonstration en échec (WF-AAAA-900001) jusqu'à FACTUREE, sans arrêter aucun service |
-| Client web | `cd web-client; npm test` | 47 tests unitaires (Vitest) : suivi ambulance, assistant (SSE, confirmation, erreurs), SOAP, intercepteurs (erreurs, jeton), gardes de rôle, SSE, fusion liste REST + flux SSE, pipe DT, fiche partielle, frise |
+| Assistant | `cd assistant-service; .venv\Scripts\python -m pytest -q` (ou `docker build -f assistant-service/Dockerfile --target tests .`) | 218 tests : contrat, jetons, rôles, chaque outil (gateway simulée), confirmation, injection de prompt, mode règles (15+ phrases par rôle), mode IA et bascule, accord du pluriel, ligne « via » sur résultat vide, langage clair (ni code, ni service, ni exception dans les réponses et les cartes) |
+| Client web | `cd web-client; npx playwright test assistant` | Assistant en mode règles : ahmed lit ses RDV puis en prend un (confirmé) ; leila, résultats vides avec la ligne « via » (mode technique) ; dr.chaabane, patients à risque ; admin, en langage clair, relance la prise en charge de démonstration en échec (WF-AAAA-900001) jusqu'à FACTUREE, sans arrêter aucun service |
+| Client web | `cd web-client; npx playwright test sans-jargon` | Langage clair : aucun terme technique (REST, GraphQL, SOAP, SSE, gRPC, gateway, orchestrateur, localhost, api/) dans le texte visible de l'accueil public, de tous les écrans des 3 rôles et des réponses de l'assistant ; en mode technique ils réapparaissent, avec la page Architecture |
+| Client web | `cd web-client; npm test` | 55 tests unitaires (Vitest) : suivi ambulance, assistant (SSE, confirmation, erreurs), SOAP, intercepteurs (erreurs, jeton), gardes de rôle, SSE, fusion liste REST + flux SSE, pipe DT, fiche partielle, frise (mode normal et technique), langage clair, mode technique |
 | Client web | `cd web-client; npx playwright test mise-en-page` | Mise en page de TOUS les écrans des 3 rôles, à 1440 et 390 px : échoue si deux champs ou boutons voisins sont à moins de 12 px, si un champ et un bouton d'une même ligne ne sont pas alignés, si un élément interactif est à moins de 16 px du bord de son bloc, si un champ n'a pas de libellé au-dessus, si la page défile horizontalement ou si un texte déborde |
 | Client web | `cd web-client; npm run e2e` | Playwright contre la stack Docker, avec connexion Keycloak : ahmed prend un RDV ; ahmed bloqué sur l'écran médecin et sur le dossier d'un autre (403) ; alerte en direct chez dr.chaabane → FACTUREE chez admin ; saga chez admin. Comme pour tous les tests Playwright, les bases de démo (portail, dashboard, cnam, orchestrateur) sont photographiées avant et restaurées à la fin ([`e2e/donnees-demo.ts`](web-client/e2e/donnees-demo.ts), `docker compose exec`, aucun service arrêté ; `$env:E2E_REMISE_EN_ETAT='0'` pour désactiver) |
 | Sécurité | `cd api-gateway; .\mvnw.cmd verify` | Matrice rôle × route, 401/403 (JSON et SOAP Fault), X-Patient-Id injecté et usurpation supprimée, jeton WebSocket, routes publiques |

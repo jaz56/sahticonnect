@@ -1,12 +1,14 @@
-<app-en-tete-page [fil]="fil" titre="Workflows d'alerte"
-                    sousTitre="Prise en charge de chaque alerte par l'orchestrateur, étape par étape" [protocoles]="['REST', 'SSE']"
+<app-en-tete-page [fil]="fil" titre="Prises en charge"
+                    sousTitre="Le suivi de chaque alerte, étape par étape, jusqu'à la facturation"
+                    sousTitreTechnique="Prise en charge de chaque alerte par l'orchestrateur, étape par étape" [protocoles]="['REST', 'SSE']"
                   appel="GET /api/orchestrateur/workflows, mises à jour en direct par le flux SSE /api/orchestrateur/workflows/flux">
     <span actions class="flux" [class.connecte]="flux.connecte()" data-testid="etat-flux" role="status">
       <span class="voyant" aria-hidden="true"></span>
-      {{ flux.connecte() ? 'Flux SSE connecté' : 'Flux SSE déconnecté (reconnexion…)' }}
+      @if (mode.actif()) { {{ flux.connecte() ? 'Flux SSE connecté' : 'Flux SSE déconnecté (reconnexion…)' }} }
+      @else { {{ flux.connecte() ? 'Mises à jour en direct' : 'Reconnexion en cours…' }} }
     </span>
     @if (dernierEvenement(); as d) {
-      <span actions class="sc-t-12 sc-secondaire">Dernier événement <app-valeur-mono [valeur]="d | date: 'HH:mm:ss'" /></span>
+      <span actions class="sc-t-12 sc-secondaire">Dernière mise à jour <app-valeur-mono [valeur]="d | date: 'HH:mm:ss'" /></span>
     }
   </app-en-tete-page>
 
@@ -31,17 +33,17 @@
     </mat-form-field>
     </app-champ>
   </div>
-  @if (chargement()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Chargement des workflows" /> }
+  @if (chargement()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Chargement des prises en charge" /> }
 
   <div class="disposition">
     <!-- ===================== Tableau des workflows ===================== -->
-    <app-bloc-section titre="Workflows" [sousTitre]="workflows().length + ' workflow(s), le plus récent en premier'">
+    <app-bloc-section titre="Prises en charge" [sousTitre]="workflows().length + (workflows().length > 1 ? ' prises en charge' : ' prise en charge') + ', la plus récente en premier'">
       @if (workflows().length > 0) {
         <div class="sc-tableau-conteneur">
-          <table class="sc-tableau" data-testid="liste-workflows" aria-label="Workflows : choisir une ligne pour voir le détail">
+          <table class="sc-tableau" data-testid="liste-workflows" aria-label="Prises en charge : choisir une ligne pour voir le détail">
             <thead>
               <tr>
-                <th scope="col">Workflow</th>
+                <th scope="col">Référence</th>
                 <th scope="col">Patient</th>
                 <th scope="col">Alerte</th>
                 <th scope="col">État</th>
@@ -68,12 +70,12 @@
         @if (workflows().length > LIGNES) {
           <div class="sc-actions">
             <button mat-stroked-button type="button" (click)="tousLesWorkflows.set(!tousLesWorkflows())">
-              {{ tousLesWorkflows() ? 'Afficher les ' + LIGNES + ' plus récents' : 'Voir tout (' + workflows().length + ')' }}
+              {{ tousLesWorkflows() ? 'Afficher les ' + LIGNES + ' plus récentes' : 'Voir tout (' + workflows().length + ')' }}
             </button>
           </div>
         }
       } @else {
-        <app-etat-vide message="Aucun workflow pour ces filtres."
+        <app-etat-vide message="Aucune prise en charge pour ces filtres."
                        detail="Changez de patient ou d'état, ou déclenchez une alerte depuis l'accueil." />
       }
     </app-bloc-section>
@@ -113,15 +115,15 @@
               </dd>
             </div>
             <div><dt>Intervention</dt><dd>{{ libelleIntervention(wf.typeIntervention) }} <app-valeur-mono [valeur]="wf.referenceExterne" /></dd></div>
-            <div><dt>Fiche</dt><dd><app-valeur-mono [valeur]="wf.interventionId" /></dd></div>
+            <div><dt>Fiche du médecin</dt><dd><app-valeur-mono [valeur]="wf.interventionId" /></dd></div>
             <div><dt>Feuille de soins</dt><dd><app-valeur-mono [valeur]="wf.numeroFeuilleSoins" /></dd></div>
             <div><dt>Montant</dt><dd><app-valeur-mono [valeur]="wf.montantTotal | dt" /></dd></div>
             <div><dt>Facturation</dt><dd><app-badge-niveau [valeur]="wf.statutFacturation" /></dd></div>
             @if (wf.etapeEnEchec) {
-              <div><dt>Étape en échec</dt><dd>{{ libelleEtape(wf.etapeEnEchec) }}{{ wf.enCompensation ? ' (compensation)' : '' }}</dd></div>
+              <div><dt>Étape en échec</dt><dd>{{ libelleEtape(wf.etapeEnEchec) }}{{ wf.enCompensation ? ' (annulation)' : '' }}</dd></div>
             }
             @if (wf.compensePar) {
-              <div><dt>Compensé par (escalade)</dt>
+              <div><dt>{{ mode.actif() ? 'Compensé par (escalade)' : 'Remplacée par' }}</dt>
                 <dd><a class="sc-mono" href="" (click)="$event.preventDefault(); selectionId.set(wf.compensePar!)">{{ wf.compensePar }}</a></dd>
               </div>
             }
@@ -129,7 +131,7 @@
         </section>
       } @else {
         <section class="panneau">
-          <app-etat-vide message="Choisissez un workflow dans le tableau pour suivre ses étapes." />
+          <app-etat-vide message="Choisissez une prise en charge dans le tableau pour suivre ses étapes." />
         </section>
       }
     </div>

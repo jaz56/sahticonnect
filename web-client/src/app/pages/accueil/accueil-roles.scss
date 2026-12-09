@@ -1,0 +1,161 @@
+// Accueils après connexion (patient, médecin, administrateur) : blocs en grille, listes à liens, indicateurs du jour.
+:host { display: block; }
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: var(--sc-e-16);
+  align-items: start;
+}
+
+p { margin: 0; }
+.fort { font-weight: var(--sc-graisse-forte); color: var(--sc-encre); }
+.grand { font-size: var(--sc-t-20); line-height: var(--sc-lh-20); }
+.grand::first-letter { text-transform: uppercase; }
+
+// ---------- Listes ----------
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sc-e-4);
+    padding: var(--sc-e-12) 0;
+    border-bottom: var(--sc-trait) solid var(--sc-bordure);
+    min-width: 0;
+  }
+
+  li:first-child { padding-top: 0; }
+  li:last-child { border-bottom: none; }
+
+  li.ligne-lien {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-e-16);
+
+    a {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sc-e-4);
+      min-width: 0;
+      color: inherit;
+      text-decoration: none;
+
+      &:hover .fort, &:focus-visible .fort { color: var(--sc-accent); text-decoration: underline; }
+    }
+
+    .fin { flex: none; justify-content: flex-end; }
+  }
+}
+
+.sc-actions { margin-top: var(--sc-e-16); }
+
+// ---------- Ambulance en cours (patient) ----------
+.mise-en-avant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sc-e-16);
+
+  > mat-icon { color: var(--sc-accent); font-size: 32px; width: 32px; height: 32px; }
+  > .sc-stack { flex: 1 1 240px; }
+}
+
+// ---------- Raccourcis (patient) ----------
+.raccourcis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sc-e-12);
+
+  mat-icon { margin-right: var(--sc-e-4); }
+}
+
+// ---------- Indicateurs du jour (administrateur) ----------
+.indicateurs {
+  display: grid;
+  // 6 indicateurs : 3 colonnes × 2 lignes (aucune tuile seule sur sa ligne), 2 colonnes puis 1 sur écran étroit
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+
+  @media (max-width: 720px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 360px) { grid-template-columns: minmax(0, 1fr); }
+  padding: 0;
+  list-style: none;
+  border: var(--sc-trait) solid var(--sc-bordure);
+  border-radius: var(--sc-rayon);
+  overflow: hidden;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sc-e-8);
+    padding: var(--sc-e-16);
+    margin: 0 -1px -1px 0;
+    border-right: var(--sc-trait) solid var(--sc-bordure);
+    border-bottom: var(--sc-trait) solid var(--sc-bordure);
+    min-width: 0;
+  }
+
+  .libelle { font-size: var(--sc-t-12); line-height: var(--sc-lh-12); color: var(--sc-encre-secondaire); }
+
+  .valeur {
+    font-family: var(--sc-police-mono);
+    font-size: var(--sc-t-32);
+    line-height: var(--sc-lh-32);
+    font-weight: var(--sc-graisse-moyenne);
+    color: var(--sc-encre);
+    font-variant-numeric: tabular-nums;
+
+    &.montant { font-size: var(--sc-t-20); line-height: var(--sc-lh-32); }
+  }
+
+  li.alerte .valeur { color: var(--sc-critique); }
+}
+
+.note { margin-top: var(--sc-e-12); display: flex; flex-wrap: wrap; gap: var(--sc-e-12); }
+
+// ---------- État des services (administrateur) ----------
+.etat-global {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-e-8);
+  color: var(--sc-encre-secondaire);
+
+  .voyant {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--sc-bordure-forte);
+    box-sizing: border-box;
+  }
+
+  &.ok { color: var(--sc-encre); font-weight: var(--sc-graisse-moyenne); }
+  &.ok .voyant { border-color: var(--sc-accent); background: var(--sc-accent); }
+  &.panne { color: var(--sc-critique); font-weight: var(--sc-graisse-forte); }
+  &.panne .voyant { border-radius: 2px; border-color: var(--sc-critique); background: var(--sc-critique); }
+}
+
+.pannes {
+  margin: 0 0 var(--sc-e-12);
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-8);
+}
+
+// ---------- Simulation (administrateur) ----------
+.niveaux { flex-wrap: wrap; max-width: 100%; }
+
+.resultat {
+  margin: var(--sc-e-24) 0 0;
+  padding-top: var(--sc-e-16);
+  border-top: var(--sc-trait) solid var(--sc-bordure);
+
+  .liens { margin-top: var(--sc-e-8); }
+}

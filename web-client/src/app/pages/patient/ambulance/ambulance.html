@@ -1,4 +1,4 @@
-<app-en-tete-page [fil]="fil" titre="Suivi ambulance" [protocoles]="['REST']"
+<app-en-tete-page [fil]="fil()" titre="Suivi ambulance" [protocoles]="['REST']"
                   [appel]="choixManuel()
                     ? 'GET /api/portail/urgences/ambulances/{id}, rafraîchi toutes les 10 s'
                     : 'GET /api/portail/urgences/ambulances?patientId=' + session.patientId() + '&enCours=true, rafraîchi toutes les 10 s'" />
@@ -12,11 +12,11 @@
   }
 
   @if (erreur(); as e) {
-    <app-etat-erreur [message]="'Mission introuvable ou inaccessible.'" [detail]="e.code + ' : ' + e.message" />
+    <app-etat-erreur [message]="'Mission introuvable ou inaccessible.'" [detail]="mode.actif() ? e.code + ' : ' + e.message : clair(e)" />
   }
 
   @if (suivie(); as m) {
-    <app-bloc-section [titre]="'Mission ' + m.id" sousTitre="Le statut avance tout seul côté portail" [accent]="true"
+    <app-bloc-section [titre]="'Mission ' + m.id" sousTitre="Le statut se met à jour automatiquement" sousTitreTechnique="Le statut avance tout seul côté portail (simulation, toutes les 30 s)" [accent]="true"
                       data-testid="mission">
       <div class="sc-stack sc-stack--24">
         <dl class="sc-champs">
@@ -41,7 +41,7 @@
           </ol>
         }
 
-        @if (m.motif) { <p class="motif">{{ m.motif }}</p> }
+        @if (m.motif) { <p class="motif">{{ m.motif | clair }}</p> }
         <p class="sc-t-12 sc-secondaire rafraichi">Rafraîchi à <app-valeur-mono [valeur]="derniereMiseAJour() | date: 'HH:mm:ss'" /></p>
       </div>
     </app-bloc-section>

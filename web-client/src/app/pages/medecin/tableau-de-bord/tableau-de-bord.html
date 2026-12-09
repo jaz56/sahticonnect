@@ -34,7 +34,7 @@
   @if (chargement()) { <mat-progress-bar class="sc-chargement" mode="indeterminate" aria-label="Chargement des patients" /> }
 
   <!-- ===================== Patients : répartition par niveau, puis tableau ===================== -->
-  <app-bloc-section titre="Patients suivis" [sousTitre]="patients().length + ' patient(s) pour ces filtres'" [accent]="true">
+  <app-bloc-section titre="Patients suivis" [sousTitre]="patients().length + (patients().length > 1 ? ' patients' : ' patient') + ' pour ces filtres'" [accent]="true">
     @if (patients().length > 0) {
       <!-- bande de répartition : segments proportionnels, couleur seulement pour les niveaux anormaux, effectifs en légende -->
       <div class="repartition">

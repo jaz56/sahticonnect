@@ -9,3 +9,4 @@ export { ValeurMono } from './valeur-mono';
 export { ServiceIndisponible } from '../service-indisponible';
 export { LibelleCodePipe } from './libelle-code.pipe';
 export { LigneTechnique } from './ligne-technique';
+export { LangageClairPipe } from './langage-clair.pipe';

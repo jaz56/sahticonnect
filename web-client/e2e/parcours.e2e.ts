@@ -89,7 +89,8 @@ test("dr.chaabane voit en direct l'alerte déclenchée, admin suit le workflow j
 
   // l'admin suit le workflow : frise mise à jour par le flux SSE (fetch-event-source, en-tête Authorization)
   await admin.goto(`/admin/workflows?id=${workflowId}`);
-  await expect(admin.getByTestId('etat-flux')).toContainText('connecté', { timeout: 10_000 });
+  await expect(admin.getByTestId('etat-flux')).toHaveClass(/connecte/, { timeout: 10_000 });
+  await expect(admin.getByTestId('etat-flux')).toContainText('Mises à jour en direct');
   await expect(admin.getByTestId('detail-workflow')).toHaveAttribute('data-etat', 'FACTUREE', { timeout: 30_000 });
   await expect(admin.locator('[data-etape="FACTUREE"]')).toHaveAttribute('data-statut', 'OK');
 
@@ -98,7 +99,7 @@ test("dr.chaabane voit en direct l'alerte déclenchée, admin suit le workflow j
   await expect(medecin.getByTestId('acces-refuse')).toBeVisible();
 });
 
-test("admin : saga d'escalade, ELEVEE puis CRITIQUE → le workflow ELEVEE est « Compensé »", async ({ page }) => {
+test("admin : saga d'escalade, ELEVEE puis CRITIQUE → la prise en charge ELEVEE est « Compensée »", async ({ page }) => {
   await seConnecter(page, 'admin');
   // 1. alerte ELEVEE : RDV d'urgence, fiche, feuille CS 1 → FACTUREE
   const elevee = await simulerAlerte(page, 'PAT-0004', 'ELEVEE');
@@ -110,13 +111,13 @@ test("admin : saga d'escalade, ELEVEE puis CRITIQUE → le workflow ELEVEE est �
   await page.goto(`/admin/workflows?id=${critique.workflowId}`);
   await expect(page.getByTestId('detail-workflow')).toHaveAttribute('data-etat', 'FACTUREE', { timeout: 30_000 });
   await expect(page.locator('[data-etape="ESCALADE"]')).toHaveAttribute('data-statut', 'OK');
-  await expect(page.locator('[data-etape="ESCALADE"]')).toContainText(`${elevee.workflowId} compensé`);
+  await expect(page.locator('[data-etape="ESCALADE"]')).toContainText(`la prise en charge ${elevee.workflowId} a été annulée`);
 
   // 3. le workflow ELEVEE est compensé : badge, et les 3 compensations dans l'ordre inverse
   await page.goto(`/admin/workflows?id=${elevee.workflowId}`);
   const detail = page.getByTestId('detail-workflow');
   await expect(detail).toHaveAttribute('data-etat', 'COMPENSE', { timeout: 15_000 });
-  await expect(detail.getByTestId('badge-etat')).toHaveText('Compensé');
+  await expect(detail.getByTestId('badge-etat')).toHaveText('Compensée');
   await expect(detail.locator('[data-compensation]')).toHaveCount(3);
   const ordre = await detail.locator('[data-compensation]').evaluateAll((cases) => cases.map((c) => c.getAttribute('data-compensation')));
   expect(ordre).toEqual(['FACTUREE', 'FICHE_PUBLIEE', 'INTERVENTION_DECLENCHEE']);

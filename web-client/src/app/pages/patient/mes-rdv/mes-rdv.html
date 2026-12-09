@@ -1,4 +1,4 @@
-<app-en-tete-page [fil]="fil" titre="Mes rendez-vous" [protocoles]="['REST']"
+<app-en-tete-page [fil]="fil()" titre="Mes rendez-vous" [protocoles]="['REST']"
                   [appel]="'GET /api/portail/rendez-vous?patientId=' + session.patientId() + ', PUT et DELETE /rendez-vous/{id}'" />
 
 <div class="sc-page">

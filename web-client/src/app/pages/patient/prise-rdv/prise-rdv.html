@@ -1,4 +1,4 @@
-<app-en-tete-page [fil]="fil" titre="Prendre rendez-vous" [protocoles]="['REST']"
+<app-en-tete-page [fil]="fil()" titre="Prendre rendez-vous" [protocoles]="['REST']"
                   appel="GET /api/portail/medecins, puis GET /creneaux?medecinId&date&type, puis POST /rendez-vous" />
 
 <div class="sc-page">

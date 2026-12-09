@@ -1,21 +1,26 @@
 import { APIRequestContext, Page, expect, test } from '@playwright/test';
-import { prochainJourOuvre, seConnecter } from './outils';
+import { activerModeTechnique, prochainJourOuvre, seConnecter } from './outils';
 
 /**
  * Assistant (bonus 4), en mode règles (sans ANTHROPIC_API_KEY), contre la stack Docker complète :
  *   - ahmed demande ses prochains rendez-vous, puis en prend un et le confirme (puis l'annule) ;
  *   - leila n'a ni rendez-vous ni ambulance : réponse vide, mais la ligne « via … » de l'appel réel est affichée ;
  *   - dr.chaabane demande les patients à risque ;
- *   - admin demande les workflows en échec et relance le workflow de démonstration (WF-AAAA-900001) jusqu'à FACTUREE.
- * Chaque réponse montre l'appel réel (« via REST · portail-patient · N ms ») : rien n'est inventé.
+ *   - admin demande les prises en charge en échec et relance celle de démonstration (WF-AAAA-900001) jusqu'à FACTUREE.
+ * Patient et médecin en « mode technique » : chaque réponse montre l'appel réel (« via REST · portail-patient · N ms »),
+ * rien n'est inventé. L'admin en mode normal : réponses en langage clair, sans ligne « via » ni badge du mode.
  * Les données modifiées (RDV, relance du workflow…) sont restaurées à la fin de l'exécution (e2e/donnees-demo.ts).
  *   npx playwright test assistant
  */
 
-async function ouvrirAssistant(page: Page): Promise<void> {
+async function ouvrirAssistant(page: Page, technique = true): Promise<void> {
   await page.getByTestId('ouvrir-assistant').click();
   await expect(page.getByTestId('panneau-assistant')).toBeVisible();
-  await expect(page.getByTestId('mode-assistant')).toHaveText(/Mode (règles|IA)/);
+  if (technique) {
+    await expect(page.getByTestId('mode-assistant')).toHaveText(/Mode (règles|IA)/);
+  } else {
+    await expect(page.getByTestId('mode-assistant')).toHaveCount(0);
+  }
 }
 
 /** Pose une question et renvoie la dernière réponse de l'assistant, une fois complète. */
@@ -32,6 +37,7 @@ async function demander(page: Page, question: string) {
 test.describe.configure({ mode: 'serial' });
 
 test('ahmed : prochains rendez-vous, puis prise de rendez-vous avec confirmation', async ({ page }) => {
+  await activerModeTechnique(page);
   await seConnecter(page, 'ahmed');
   await ouvrirAssistant(page);
   await expect(page.getByTestId('suggestion').first()).toHaveText('Quels sont mes prochains rendez-vous ?');
@@ -64,6 +70,7 @@ test('ahmed : prochains rendez-vous, puis prise de rendez-vous avec confirmation
 });
 
 test("leila : résultats vides (aucun RDV, aucune ambulance), la ligne « via » reste affichée ; pluriels accordés", async ({ page }) => {
+  await activerModeTechnique(page);
   await seConnecter(page, 'leila');
   await ouvrirAssistant(page);
   let reponse = await demander(page, 'Quels sont mes prochains rendez-vous ?');
@@ -80,6 +87,7 @@ test("leila : résultats vides (aucun RDV, aucune ambulance), la ligne « via »
 });
 
 test('dr.chaabane : patients à risque (GraphQL)', async ({ page }) => {
+  await activerModeTechnique(page);
   await seConnecter(page, 'dr.chaabane');
   await ouvrirAssistant(page);
   await page.getByTestId('suggestion').filter({ hasText: 'Quels patients sont à risque ?' }).click();
@@ -88,32 +96,40 @@ test('dr.chaabane : patients à risque (GraphQL)', async ({ page }) => {
   await expect(reponse).toContainText(/PAT-000\d|Aucun patient/);
 });
 
-test("admin : workflows en échec, puis relance confirmée jusqu'à FACTUREE", async ({ page, request }) => {
+test("admin (langage clair) : prises en charge en échec, puis relance confirmée jusqu'à FACTUREE", async ({ page, request }) => {
   test.setTimeout(120_000);
   // workflow de démonstration de l'orchestrateur : PAT-0003, alerte ÉLEVÉE, RDV d'urgence en échec (portail indisponible)
   const workflowId = await workflowDemoEnEchec(request);
 
   await seConnecter(page, 'admin');
-  await ouvrirAssistant(page);
-  let reponse = await demander(page, 'Quels workflows sont en échec ?');
-  await expect(reponse.getByTestId('appel-outil')).toHaveText(/via REST · orchestrateur · \d+ ms/);
+  await ouvrirAssistant(page, false);
+  let reponse = await demander(page, 'Quelles prises en charge sont en échec ?');
+  await expect(reponse.getByTestId('appel-outil')).toHaveCount(0);       // ligne « via » : mode technique seulement
   await expect(reponse).toContainText(workflowId);
-  await expect(reponse).toContainText('étape INTERVENTION_DECLENCHEE');
+  await expect(reponse).toContainText('étape « Intervention déclenchée »');
+  await expect(reponse).not.toContainText('INTERVENTION_DECLENCHEE');
+  await expect(reponse).not.toContainText('portail');
 
   // la relance est seulement proposée : rien ne bouge avant le clic sur « Confirmer »
-  reponse = await demander(page, `Relance le workflow ${workflowId}`);
+  reponse = await demander(page, `Relance la prise en charge ${workflowId}`);
   const carte = reponse.getByTestId('carte-action');
   await expect(carte).toContainText(workflowId);
   expect((await lireWorkflow(request, workflowId)).etat).toBe('ECHEC');
   await carte.getByTestId('confirmer-action').click();
   await expect(carte.getByTestId('resultat-action')).toContainText('Exécutée', { timeout: 20_000 });
+  // carte lisible : le statut seul sur sa ligne, au-dessus du message (ni chevauchement ni texte coupé)
+  const statut = await carte.locator('.statut').boundingBox();
+  const message = await carte.locator('.message-resultat').boundingBox();
+  expect(statut!.y + statut!.height).toBeLessThanOrEqual(message!.y + 1);
+  await expect(carte.locator('.message-resultat')).toContainText('Relance de la prise en charge');
 
   // la relance reprend à INTERVENTION_DECLENCHEE (le portail tourne) et va jusqu'à la facturation
   await expect(async () => {
     expect((await lireWorkflow(request, workflowId)).etat).toBe('FACTUREE');
   }).toPass({ timeout: 60_000, intervals: [2000] });
-  reponse = await demander(page, `Détail du workflow ${workflowId}`);
-  await expect(reponse).toContainText('état FACTUREE');
+  reponse = await demander(page, `Détail de la prise en charge ${workflowId}`);
+  await expect(reponse).toContainText(`Prise en charge ${workflowId}`);
+  await expect(reponse).toContainText(': facturée.');
 });
 
 const ORCHESTRATEUR = 'http://localhost:8080/api/orchestrateur';

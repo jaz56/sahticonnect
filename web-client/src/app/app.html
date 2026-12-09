@@ -15,7 +15,7 @@
     </ul>
     @for (section of sections(); track section.titre) {
       <p class="titre-section" [id]="'section-' + $index">
-        {{ section.titre === 'Dossier patient' && auth.estPatient() ? 'Mon dossier' : section.titre }}
+        {{ section.titre === 'Mon dossier' && !auth.estPatient() ? 'Dossier du patient' : section.titre }}
       </p>
       <ul [attr.aria-labelledby]="'section-' + $index">
         @for (entree of section.entrees; track entree.lien) {
@@ -23,19 +23,33 @@
             <a [routerLink]="entree.lien" routerLinkActive="actif" (click)="fermerMenu()">
               <mat-icon aria-hidden="true">{{ entree.icone }}</mat-icon>
               <span class="libelle">{{ entree.libelle }}</span>
-              <span class="protocoles" aria-hidden="true">@for (p of entree.protocole.split(' + '); track p) {<span class="sc-etiquette">{{ p }}</span>}</span>
+              @if (mode.actif()) {
+                <span class="protocoles" aria-hidden="true">@for (p of entree.protocole.split(' + '); track p) {<span class="sc-etiquette">{{ p }}</span>}</span>
+              }
             </a>
           </li>
         }
       </ul>
     }
+    @if (mode.actif() && auth.connecte()) {
+      <p class="titre-section" id="section-technique">Mode technique</p>
+      <ul aria-labelledby="section-technique">
+        <li>
+          <a routerLink="/architecture" routerLinkActive="actif" (click)="fermerMenu()" data-testid="lien-architecture">
+            <mat-icon aria-hidden="true">hub</mat-icon><span class="libelle">Architecture</span>
+          </a>
+        </li>
+      </ul>
+    }
   </nav>
 
   <p class="pied">
-    @if (auth.connecte()) {
+    @if (auth.connecte() && mode.actif()) {
       Toutes les requêtes passent par l'API Gateway (localhost:8080), avec le jeton OIDC de Keycloak.
+    } @else if (auth.connecte()) {
+      Vos données de santé sont protégées : vous ne voyez que ce que votre rôle autorise.
     } @else {
-      Connectez-vous (Keycloak) pour accéder aux écrans de votre rôle.
+      Connectez-vous pour accéder à votre espace.
     }
   </p>
 </aside>
@@ -85,13 +99,28 @@
         @if (etroit()) { <span class="cdk-visually-hidden">Assistant</span> } @else { Assistant }
       </button>
       <span class="separateur" aria-hidden="true"></span>
-      <span class="utilisateur" data-testid="utilisateur" [matTooltip]="u.login + ' (' + u.roles.join(', ') + ')'">
+      <!-- menu de l'utilisateur : identité, mode technique (mémorisé dans le navigateur), déconnexion -->
+      <button mat-button type="button" class="utilisateur" data-testid="utilisateur" [matMenuTriggerFor]="menuUtilisateur"
+              [attr.aria-label]="'Menu de ' + u.nom">
         @if (!etroit()) { <span class="nom">{{ u.nom }}</span> }
         <span class="role">{{ libelleRole() }}</span>
-      </span>
-      <button mat-button type="button" (click)="auth.deconnecter()" data-testid="deconnexion">
-        @if (etroit()) { <mat-icon aria-label="Déconnexion">logout</mat-icon> } @else { Déconnexion }
+        @if (mode.actif()) { <span class="sc-etiquette pastille-technique">Technique</span> }
+        <mat-icon aria-hidden="true" iconPositionEnd>expand_more</mat-icon>
       </button>
+      <mat-menu #menuUtilisateur="matMenu" xPosition="before" class="menu-utilisateur">
+        <div class="identite" mat-menu-item disabled>
+          <span class="nom">{{ u.nom }}</span>
+          <span class="role">{{ libelleRole() }}@if (mode.actif()) { · {{ u.login }} ({{ u.roles.join(', ') }}) }</span>
+        </div>
+        <div class="ligne-mode" (click)="$event.stopPropagation()" (keydown)="($event.key === 'Escape' || $event.key === 'Tab') || $event.stopPropagation()">
+          <mat-slide-toggle hideIcon [checked]="mode.actif()" (change)="mode.definir($event.checked)" data-testid="mode-technique">
+            Mode technique
+          </mat-slide-toggle>
+        </div>
+        <button mat-menu-item type="button" (click)="auth.deconnecter()" data-testid="deconnexion">
+          <mat-icon aria-hidden="true">logout</mat-icon> Déconnexion
+        </button>
+      </mat-menu>
     } @else if (auth.connecte() === false) {
       <button mat-flat-button type="button" (click)="auth.connecter()" data-testid="connexion">Se connecter</button>
     }

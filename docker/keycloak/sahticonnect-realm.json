@@ -12,8 +12,7 @@
   "ssoSessionMaxLifespan": 36000,
   "internationalizationEnabled": true,
   "supportedLocales": [
-    "fr",
-    "en"
+    "fr"
   ],
   "defaultLocale": "fr",
   "roles": {

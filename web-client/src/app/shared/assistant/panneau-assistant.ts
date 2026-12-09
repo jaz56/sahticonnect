@@ -9,6 +9,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AppelOutil, Mode } from '../../api/assistant';
 import { AssistantConversation, CarteAction } from '../../core/assistant/assistant.service';
 import { Champ } from '../ui/champ';
+import { ModeTechnique } from '../../core/mode-technique.service';
+import { langageClair } from '../../core/langage-clair';
 
 const RESULTATS: Record<string, string> = {
   EXECUTEE: 'Exécutée', ECHEC: 'Échec', ANNULEE: 'Annulée', REFUSEE: 'Refusée',
@@ -16,8 +18,9 @@ const RESULTATS: Record<string, string> = {
 
 /**
  * Panneau de l'assistant, ouvert depuis la barre du haut sur n'importe quelle page (à droite ; plein écran sur
- * téléphone). Réponses en flux, suggestions du rôle, une ligne technique par appel réel (« via GraphQL ·
- * dashboard-medical · 84 ms »), cartes d'action avec « Confirmer » / « Annuler », badge du mode (IA ou règles).
+ * téléphone). Réponses en flux, suggestions du rôle, cartes d'action avec « Confirmer » / « Annuler ».
+ * Mode technique seulement : une ligne par appel réel (« via GraphQL · dashboard-medical · 84 ms ») et le badge
+ * du mode (IA ou règles) ; sinon les textes passent par langageClair (aucun code ni nom de service).
  */
 @Component({
   selector: 'app-panneau-assistant',
@@ -28,6 +31,7 @@ const RESULTATS: Record<string, string> = {
 })
 export class PanneauAssistant {
   protected readonly conv = inject(AssistantConversation);
+  protected readonly mode = inject(ModeTechnique);
   protected readonly saisie = signal('');
   private readonly fil = viewChild<ElementRef<HTMLElement>>('fil');
   private readonly champ = viewChild<ElementRef<HTMLTextAreaElement>>('champ');
@@ -57,6 +61,11 @@ export class PanneauAssistant {
   protected ligneAppel(a: AppelOutil): string {
     const base = `via ${a.protocole} · ${a.service} · ${a.duree_ms} ms`;
     return a.succes ? base : `${base} · échec${a.code ? ' ' + a.code : ''}`;
+  }
+
+  /** Texte affiché : tel quel en mode technique, en langage clair sinon. */
+  protected clair(texte: string | null | undefined): string {
+    return this.mode.actif() ? (texte ?? '') : langageClair(texte);
   }
 
   protected libelleResultat(c: CarteAction): string {

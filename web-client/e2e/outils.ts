@@ -87,3 +87,11 @@ export async function declencherAlerteApi(request: APIRequestContext, patientId:
   });
   expect(reponse.status()).toBe(202);
 }
+
+/**
+ * « Mode technique » (menu de l'utilisateur) activé avant le chargement de la page : protocoles, appels réels,
+ * ligne « via … » de l'assistant, page Architecture. Désactivé par défaut (langage clair).
+ */
+export async function activerModeTechnique(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('sahticonnect.modeTechnique', 'oui'));
+}

@@ -46,7 +46,7 @@ export default class PriseRdv {
 
   protected readonly aujourdhui = new Date();
   protected readonly types = [TypeConsultation.PRESENTIEL, TypeConsultation.TELECONSULTATION];
-  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Prendre RDV' }];
+  protected readonly fil = computed<ElementFil[]>(() => [{ libelle: this.session.titreDossier() }, { libelle: 'Prendre RDV' }]);
 
   protected readonly etapes = [
     { numero: 1, libelle: 'Médecin et type' },

@@ -40,9 +40,9 @@ def test_ordonnances_un_et_deux(gw, dialogue):
 
 
 def test_workflows_en_echec_un_et_deux(gw, dialogue):
-    assert "1 workflow en échec :" in texte(dialogue("admin").dire("Quels workflows sont en échec ?"))
+    assert "1 prise en charge en échec :" in texte(dialogue("admin").dire("Quelles prises en charge sont en échec ?"))
     gw.routes_monde["workflows"].mock(return_value=httpx.Response(200, json=_deux(monde.WF_ECHEC, "WF-2026-000777")))
-    assert "2 workflows en échec :" in texte(dialogue("admin").dire("Quels workflows sont en échec ?"))
+    assert "2 prises en charge en échec :" in texte(dialogue("admin").dire("Quelles prises en charge sont en échec ?"))
 
 
 def test_medecin_patients_et_alertes_accordes(dialogue):
@@ -74,7 +74,7 @@ VIDES = [
     ("leila", "Quels sont mes prochains rendez-vous ?", None, None, "mes_prochains_rdv", "aucun rendez-vous à venir"),
     ("leila", "Où est mon ambulance ?", None, None, "suivi_ambulance", "aucune mission d'ambulance en cours"),
     ("ahmed", "Quelles sont mes ordonnances actives ?", "ordonnances", [], "mes_ordonnances_actives", "aucune ordonnance active"),
-    ("admin", "Quels workflows sont en échec ?", "workflows", [], "workflows_en_echec", "Aucun workflow en échec"),
+    ("admin", "Quels workflows sont en échec ?", "workflows", [], "workflows_en_echec", "Aucune prise en charge en échec"),
     ("dr.chaabane", "Quels patients sont à risque ?", "graphql", {"data": {"patients": []}}, "patients_a_risque", "Aucun patient"),
     ("dr.chaabane", "Quelles alertes ne sont pas résolues ?", "graphql", {"data": {"patients": []}},
      "alertes_non_resolues", "Aucune alerte non résolue"),

@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { ModeTechnique } from '../../core/mode-technique.service';
 
 let compteur = 0;
 
@@ -14,7 +15,7 @@ let compteur = 0;
       <div class="tete">
         <div class="titres">
           <h2 [id]="idTitre">{{ titre() }}</h2>
-          @if (sousTitre()) { <p>{{ sousTitre() }}</p> }
+          @if (sousTitreAffiche()) { <p>{{ sousTitreAffiche() }}</p> }
         </div>
         <div class="actions"><ng-content select="[actions]" /></div>
       </div>
@@ -65,6 +66,10 @@ let compteur = 0;
 export class BlocSection {
   readonly titre = input.required<string>();
   readonly sousTitre = input<string>();
+  /** Sous-titre du mode technique (protocoles, services), à la place de sousTitre quand le mode est actif. */
+  readonly sousTitreTechnique = input<string>();
+  private readonly mode = inject(ModeTechnique);
+  protected readonly sousTitreAffiche = computed(() => (this.mode.actif() && this.sousTitreTechnique()) || this.sousTitre());
   /** Bloc principal de l'écran : filet d'accent de 3 px en haut. */
   readonly accent = input(false);
 

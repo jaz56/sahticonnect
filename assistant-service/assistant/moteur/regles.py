@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Callable
 from datetime import datetime
 
 from ..securite.jetons import ADMIN, MEDECIN, PATIENT, Utilisateur
+from .. import langage
 from ..formats import heure as heure_de
 from ..outils.base import ExecuteurOutils, ResultatOutil
 from . import evenements as ev
@@ -32,7 +33,7 @@ SUITE_REFUS = {PATIENT: "Pour toute question sur votre santé ou votre traitemen
                         "(ou le 190 en cas d'urgence). Je peux en revanche vous aider à prendre un rendez-vous.",
                MEDECIN: "La décision clinique vous appartient ; je peux vous présenter les données du patient "
                         "(constantes, alertes, traitements) telles que les services les fournissent.",
-               ADMIN: "Je peux vous aider sur les workflows et le dossier CNAM."}
+               ADMIN: "Je peux vous aider sur les prises en charge et le dossier CNAM."}
 
 
 def _a(motif: str, t: str) -> bool:
@@ -110,6 +111,13 @@ class MoteurRegles:
                 return "comparer"
             if _a(r"\b(historique|antecedent|soins passes|feuilles? de soins)", t):
                 return "historique"
+            # « prises en charge » au pluriel, ou avec « échec » / une référence WF- : le suivi des alertes,
+            # pas la couverture CNAM (« prise en charge » au sens des droits)
+            if x.workflows(message):
+                return "detail"
+            if _a(r"\bprises en charge\b", t) or (_a(r"\bprises? en charge\b", t)
+                                                 and _a(r"\b(echec|echoue|erreur|bloque|panne)", t)):
+                return "echecs"
             if _a(r"\b(droit|couvert|couverture|eligib|vignette|prise? en charge|assure|rembourse)", t):
                 return "droits"
             if x.workflows(message) or _a(r"\b(detail|etapes?|pourquoi)\b", t):
@@ -142,18 +150,13 @@ class MoteurRegles:
             evenements.append(ev.action_proposee(r.action))
         elif texte:
             outil = self._executeur.outil(u, nom)
-            evenements.append(ev.texte(outil.resumer(r.donnees, r.parametres)))
+            evenements.append(ev.texte(langage.clair(outil.resumer(r.donnees, r.parametres))))
         return r
 
     @staticmethod
     def _texte_erreur(r: ResultatOutil) -> str:
-        code, message = r.erreur["code"], r.erreur["message"]
-        if code == "SERVICE_INDISPONIBLE":
-            service = r.appel["service"] if r.appel else "concerné"
-            return f"Donnée indisponible : le service {service} ne répond pas pour le moment ({message})."
-        if code in ("ACCES_REFUSE", "NON_AUTHENTIFIE"):
-            return f"La plateforme a refusé l'accès : {message}."
-        return f"Je n'ai pas pu aboutir : {message} ({code})."
+        """Erreur en langage clair (le code et le service restent dans outil_appele, pour le mode technique)."""
+        return langage.texte_erreur(r.erreur["code"], r.erreur["message"], r.appel["service"] if r.appel else None)
 
     @staticmethod
     def _choisir(liste: list, message: str, defaut_premier: bool = False):
@@ -215,7 +218,7 @@ class MoteurRegles:
             libres = r.donnees["creneaux"]
             if not libres:
                 outil = self._executeur.outil(u, "creneaux_disponibles")
-                evenements.append(ev.texte(outil.resumer(r.donnees, r.parametres)
+                evenements.append(ev.texte(langage.clair(outil.resumer(r.donnees, r.parametres))
                                            + " Essayez une autre date (ex. « et lundi ? »)."))
                 return evenements
             h = x.heure(message)
@@ -249,7 +252,7 @@ class MoteurRegles:
             cible = self._choisir(rdvs, message, defaut_premier=len(rdvs) == 1 or _a(r"\bprochain", t))
             if cible is None:
                 outil = self._executeur.outil(u, "mes_prochains_rdv")
-                evenements.append(ev.texte(outil.resumer(r.donnees, r.parametres)
+                evenements.append(ev.texte(langage.clair(outil.resumer(r.donnees, r.parametres))
                                            + "\nLequel voulez-vous annuler (ex. « annule le premier ») ?"))
                 return evenements
         await self._outil(u, "annuler_rdv", {"rendezVousId": cible}, evenements)
@@ -319,7 +322,7 @@ class MoteurRegles:
         if r.ok:
             conv.contexte["workflows"] = [wf["id"] for wf in r.donnees["workflows"]]
             if r.donnees["workflows"]:
-                evenements.append(ev.texte("\nPour relancer : « relance le workflow WF-… » ou « relance le premier »."))
+                evenements.append(ev.texte("\nPour relancer : « relance la prise en charge WF-… » ou « relance la première »."))
         return evenements
 
     def _workflow_cite(self, conv, message) -> str | None:
@@ -345,7 +348,7 @@ class MoteurRegles:
             conv.contexte["workflows"] = ids
             if len(ids) != 1:
                 outil = self._executeur.outil(u, "workflows_en_echec")
-                evenements.append(ev.texte(outil.resumer(r.donnees, r.parametres)
+                evenements.append(ev.texte(langage.clair(outil.resumer(r.donnees, r.parametres))
                                            + ("\nLequel voulez-vous relancer (ex. « relance le premier ») ?" if ids else "")))
                 return evenements
             cible = ids[0]

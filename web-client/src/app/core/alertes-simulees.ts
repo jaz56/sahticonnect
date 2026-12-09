@@ -16,7 +16,7 @@ export function alerteSimulee(patientId: string, niveau: NiveauAlerte, maintenan
     typeMesure: TypeMesure.FREQUENCE_CARDIAQUE,
     valeur,
     seuilFranchi: seuil,
-    message: `Alerte ${niveau} : fréquence cardiaque ${valeur} bpm (${seuil}) — simulée depuis le client web`,
+    message: `Alerte ${critique ? 'critique' : 'élevée'} : fréquence cardiaque ${valeur} bpm (${seuil}), alerte de démonstration`,
     horodatage: horodatageTunis(maintenant),
   };
 }

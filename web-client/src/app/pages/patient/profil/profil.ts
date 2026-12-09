@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -35,7 +35,7 @@ export default class Profil {
   private readonly portail = inject(PortailService);
   private readonly notifications = inject(NotificationService);
   protected readonly session = inject(SessionService);
-  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Profil' }];
+  protected readonly fil = computed<ElementFil[]>(() => [{ libelle: this.session.titreDossier() }, { libelle: 'Profil' }]);
 
   protected readonly patient = signal<Patient | null>(null);
   protected readonly chargement = signal(false);

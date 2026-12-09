@@ -1,9 +1,11 @@
 <header class="entete">
   <h2 id="titre-assistant" class="titre">Assistant</h2>
+  @if (mode.actif()) {
   <span class="badge-mode" [class.ia]="conv.mode() === 'IA'" data-testid="mode-assistant"
         [matTooltip]="conv.raison() ? 'Mode règles : ' + conv.raison() : (conv.mode() === 'IA' ? 'Réponses rédigées par Claude, à partir des services' : 'Reconnaissance de mots-clés, sans IA')">
     {{ libelleMode(conv.mode()) }}
   </span>
+  }
   <span class="espace"></span>
   <button mat-icon-button type="button" (click)="conv.nouvelleConversation()" aria-label="Nouvelle conversation"
           matTooltip="Nouvelle conversation" data-testid="nouvelle-conversation">
@@ -33,22 +35,22 @@
   @for (m of conv.messages(); track m.id) {
     <div class="message" [class.utilisateur]="m.auteur === 'utilisateur'" [attr.data-testid]="m.auteur === 'utilisateur' ? 'message-utilisateur' : 'message-assistant'">
       @if (m.texte) {
-        <p class="texte">{{ m.texte }}</p>
+        <p class="texte">{{ clair(m.texte) }}</p>
       } @else if (m.enCours) {
         <p class="texte attente" aria-label="Réponse en cours">Recherche en cours…</p>
       }
       @if (m.erreur) {
-        <p class="erreur" role="alert">{{ m.erreur }}</p>
+        <p class="erreur" role="alert">{{ clair(m.erreur) }}</p>
       }
-      @for (a of m.appels; track $index) {
+      @for (a of (mode.actif() ? m.appels : []); track $index) {
         <p class="ligne-appel" [class.echec]="!a.succes" data-testid="appel-outil" [attr.title]="a.outil">{{ ligneAppel(a) }}</p>
       }
       @for (c of m.actions; track c.actionId) {
-        <section class="carte-action" data-bloc data-testid="carte-action" [attr.aria-label]="'Action : ' + c.resume">
-          <p class="resume">{{ c.resume }}</p>
+        <section class="carte-action" data-bloc data-testid="carte-action" [attr.aria-label]="'Action : ' + clair(c.resume)">
+          <p class="resume">{{ clair(c.resume) }}</p>
           <dl class="details">
             @for (d of c.details | keyvalue: ordreServeur; track d.key) {
-              <div><dt>{{ d.key }}</dt><dd>{{ d.value }}</dd></div>
+              <div><dt>{{ d.key }}</dt><dd>{{ clair(d.value) }}</dd></div>
             }
           </dl>
           @if (c.etat === 'PROPOSEE' || c.etat === 'ENVOI') {
@@ -58,10 +60,11 @@
               <button mat-stroked-button type="button" data-testid="annuler-action" [disabled]="c.etat === 'ENVOI'" (click)="conv.annuler(c.actionId)">Annuler</button>
             </div>
           } @else {
-            <p class="resultat" [class]="'resultat etat-' + c.etat" data-testid="resultat-action">
-              <span class="statut">{{ libelleResultat(c) }}</span> {{ c.message }}
-            </p>
-            @if (c.appel) {
+            <div class="resultat" [class]="'resultat etat-' + c.etat" data-testid="resultat-action">
+              <span class="statut">{{ libelleResultat(c) }}</span>
+              @if (c.message) { <p class="message-resultat">{{ clair(c.message) }}</p> }
+            </div>
+            @if (c.appel && mode.actif()) {
               <p class="ligne-appel" [class.echec]="!c.appel.succes" data-testid="appel-outil">{{ ligneAppel(c.appel) }}</p>
             }
           }

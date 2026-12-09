@@ -203,13 +203,17 @@ async def test_workflows_en_echec(executeur, gw):
     r, texte = await appeler(executeur, ADMIN, "workflows_en_echec")
     assert gw.routes_monde["workflows"].calls.last.request.url.params["etat"] == "ECHEC"
     assert r.appel["service"] == "orchestrateur" and r.appel["protocole"] == "REST"
-    assert "WF-2026-000013 (PAT-0003, alerte ELEVEE" in texte and "Connection refused" in texte
+    # langage clair : niveau et étape en libellés, motif reformulé (ni exception ni nom de service)
+    assert "WF-2026-000013 (PAT-0003, alerte élevée" in texte and "« Intervention déclenchée »" in texte
+    assert "le service des rendez-vous est momentanément indisponible" in texte
+    assert "Connection refused" not in texte and "portail" not in texte
 
 
 async def test_detail_workflow(executeur):
     r, texte = await appeler(executeur, ADMIN, "detail_workflow", {"workflowId": "WF-2026-000013"})
-    assert "état ECHEC, étape en échec INTERVENTION_DECLENCHEE" in texte
-    assert "- INTERVENTION_DECLENCHEE ECHEC, tentative 1, 3020 ms" in texte
+    assert "en échec à l'étape « Intervention déclenchée »" in texte
+    assert "- Intervention déclenchée : en échec, le service des rendez-vous est momentanément indisponible" in texte
+    assert "INTERVENTION_DECLENCHEE" not in texte and " ms" not in texte
 
 
 async def test_relancer_workflow_non_relancable(executeur, gw):

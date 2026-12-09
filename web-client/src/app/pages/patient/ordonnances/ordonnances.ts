@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Ordonnance, PortailService } from '../../../api/portail';
@@ -10,7 +10,7 @@ import { BlocSection, ElementFil, EnTetePage, EtatVide, ValeurMono } from '../..
   selector: 'app-ordonnances',
   imports: [DatePipe, MatSlideToggleModule, BlocSection, EnTetePage, EtatVide, ValeurMono],
   template: `
-    <app-en-tete-page [fil]="fil" titre="Ordonnances" [protocoles]="['REST']"
+    <app-en-tete-page [fil]="fil()" titre="Ordonnances" [protocoles]="['REST']"
                       [appel]="'GET /api/portail/patients/' + session.patientId() + '/ordonnances?actives=' + actives()">
       <mat-slide-toggle actions hideIcon [checked]="actives()" (change)="actives.set($event.checked)" data-testid="filtre-actives">
         Seulement les ordonnances actives
@@ -55,7 +55,7 @@ import { BlocSection, ElementFil, EnTetePage, EtatVide, ValeurMono } from '../..
 export default class Ordonnances {
   private readonly portail = inject(PortailService);
   protected readonly session = inject(SessionService);
-  protected readonly fil: ElementFil[] = [{ libelle: 'Dossier patient' }, { libelle: 'Ordonnances' }];
+  protected readonly fil = computed<ElementFil[]>(() => [{ libelle: this.session.titreDossier() }, { libelle: 'Ordonnances' }]);
   protected readonly actives = signal(true);
   protected readonly ordonnances = signal<Ordonnance[]>([]);
 

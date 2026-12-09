@@ -15,6 +15,7 @@ import {
   FeuilleDeSoins,
   Filiere,
   LettreCle,
+  FaultSoap,
   ResultatSoap,
   VerifierDroitsCnamReponse,
 } from '../../../core/cnam/cnam.types';
@@ -23,16 +24,21 @@ import { NotificationService } from '../../../core/notification.service';
 import { PATIENTS, SessionService } from '../../../core/session.service';
 import { dateIso } from '../../../core/dates';
 import { DtPipe } from '../../../core/dt.pipe';
-import { BadgeNiveau, BlocSection, Champ, ElementFil, EnTetePage, ValeurMono } from '../../../shared/ui';
+import { BadgeNiveau, BlocSection, Champ, ElementFil, EnTetePage, LibelleCodePipe, ValeurMono } from '../../../shared/ui';
+import { ModeTechnique } from '../../../core/mode-technique.service';
+import { langageClair } from '../../../core/langage-clair';
 
 type Operation = 'verifier' | 'comparer' | 'historique' | 'emettre';
 
-/** Les 4 opérations SOAP de dossier-cnam (via la gateway) : formulaires, résultat lisible, XML échangés. */
+/**
+ * Les 4 opérations SOAP de dossier-cnam (via la gateway) : formulaires et résultat lisible ; en mode technique, noms des
+ * opérations, Faults complètes et XML échangés.
+ */
 @Component({
   selector: 'app-cnam',
   imports: [
     DatePipe, NgTemplateOutlet, FormsModule, DtPipe, MatTabsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    MatButtonModule, MatProgressBarModule, BadgeNiveau, BlocSection, Champ, EnTetePage, ValeurMono,
+    MatButtonModule, MatProgressBarModule, BadgeNiveau, BlocSection, Champ, EnTetePage, LibelleCodePipe, ValeurMono,
   ],
   templateUrl: './cnam.html',
   styleUrl: './cnam.scss',
@@ -40,6 +46,7 @@ type Operation = 'verifier' | 'comparer' | 'historique' | 'emettre';
 export default class Cnam {
   private readonly cnam = inject(CnamSoapService);
   private readonly session = inject(SessionService);
+  protected readonly mode = inject(ModeTechnique);
 
   protected readonly patients = PATIENTS;
   protected readonly lettresCles: LettreCle[] = ['C', 'CS', 'V', 'K', 'B', 'Z'];
@@ -56,7 +63,7 @@ export default class Cnam {
     );
   }
   protected readonly envoi = signal<Operation | null>(null);
-  protected readonly fil: ElementFil[] = [{ libelle: 'Administration' }, { libelle: 'CNAM (SOAP)' }];
+  protected readonly fil: ElementFil[] = [{ libelle: 'Administration' }, { libelle: 'Droits et facturation CNAM' }];
 
   // ---------- verifierDroitsCNAM ----------
   protected verifier = {
@@ -148,5 +155,13 @@ export default class Cnam {
 
   protected actes(actes: { lettreCle: string; coefficient: number }[]): string {
     return actes.map((a) => `${a.lettreCle} ${a.coefficient}`).join(' + ');
+  }
+
+  /** Fault → phrase claire (hors mode technique) : le motif métier de la CNAM, sans code ni nom de service. */
+  protected messageFault(f: FaultSoap): string {
+    if (f.code === 'SERVICE_INDISPONIBLE') {
+      return 'Le service de la CNAM est momentanément indisponible. Réessayez dans quelques instants.';
+    }
+    return langageClair(f.faultstring || f.detail) || "La CNAM n'a pas pu traiter la demande.";
   }
 }

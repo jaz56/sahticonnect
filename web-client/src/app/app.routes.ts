@@ -1,5 +1,6 @@
-import { isDevMode } from '@angular/core';
-import { Routes } from '@angular/router';
+import { inject, isDevMode } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { ModeTechnique } from './core/mode-technique.service';
 import { roleGuard } from './core/auth/role.guard';
 
 /**
@@ -23,8 +24,15 @@ export const routes: Routes = [
   { path: 'medecin/alertes', title: 'Alertes en direct', canActivate: [roleGuard('MEDECIN', 'ADMIN')], loadComponent: () => import('./pages/medecin/alertes-direct/alertes-direct') },
 
   // Admin (REST + SSE orchestrateur, SOAP CNAM)
-  { path: 'admin/workflows', title: 'Workflows', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./pages/admin/workflows/workflows') },
-  { path: 'admin/cnam', title: 'CNAM (SOAP)', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./pages/admin/cnam/cnam') },
+  { path: 'admin/workflows', title: 'Prises en charge', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./pages/admin/workflows/workflows') },
+  { path: 'admin/cnam', title: 'Droits et facturation CNAM', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./pages/admin/cnam/cnam') },
+
+  // Mode technique (menu de l'utilisateur) : schéma d'architecture et état technique des services
+  {
+    path: 'architecture', title: 'Architecture',
+    canActivate: [roleGuard('PATIENT', 'MEDECIN', 'ADMIN'), () => inject(ModeTechnique).actif() || inject(Router).createUrlTree(['/'])],
+    loadComponent: () => import('./pages/architecture/architecture'),
+  },
 
   { path: 'acces-refuse', title: 'Accès refusé', loadComponent: () => import('./pages/acces-refuse/acces-refuse') },
 

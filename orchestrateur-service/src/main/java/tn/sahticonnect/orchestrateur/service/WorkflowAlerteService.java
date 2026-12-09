@@ -342,8 +342,15 @@ public class WorkflowAlerteService {
         String couverture = wf.getCouvert() == null ? "couverture inconnue, facturation à régulariser"
                 : wf.getCouvert() ? "couvert (" + wf.getMotifCouverture() + ")"
                 : "non couvert (" + wf.getMotifCouverture() + "), facturation à régulariser";
-        String texte = "Alerte " + wf.getNiveau() + " " + wf.getSeuilFranchi() + " – "
-                + (declenchee ? decision.trim() : "intervention NON déclenchée (portail indisponible)") + " – " + couverture;
+        // texte lu par le médecin : en langage clair (niveau en libellé, aucun nom de service)
+        String niveau = switch (wf.getNiveau()) {
+            case CRITIQUE -> "critique";
+            case ELEVEE -> "élevée";
+        };
+        String texte = "Alerte " + niveau + " " + wf.getSeuilFranchi() + " – "
+                + (declenchee ? decision.trim()
+                        : "intervention non déclenchée (service des rendez-vous momentanément indisponible)")
+                + " – " + couverture;
         wf.setDescriptionIntervention(texte);
         return texte;
     }

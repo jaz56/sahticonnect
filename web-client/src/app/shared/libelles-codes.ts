@@ -18,12 +18,12 @@ export const LIBELLES_CODES: Record<string, string> = {
   // workflows et étapes
   ALERTE_RECUE: 'Alerte reçue',
   DROITS_VERIFIES: 'Droits vérifiés',
-  ESCALADE: 'Escalade',
+  ESCALADE: 'Aggravation prise en compte',
   INTERVENTION_DECLENCHEE: 'Intervention déclenchée',
-  FICHE_PUBLIEE: 'Fiche publiée',
+  FICHE_PUBLIEE: 'Médecin informé',
   FACTUREE: 'Facturée',
   ECHEC: 'Échec',
-  COMPENSE: 'Compensé',
+  COMPENSE: 'Compensée',
   OK: 'Réussie',
   IGNOREE: 'Ignorée',
   EN_COURS: 'En cours',
@@ -49,6 +49,7 @@ export const LIBELLES_CODES: Record<string, string> = {
   // interventions, consultations
   AMBULANCE: 'Ambulance',
   RDV_URGENCE: "RDV d'urgence",
+  VISITE_DOMICILE: 'Visite à domicile',
   TELECONSULTATION: 'Téléconsultation',
   CONSULTATION: 'Consultation',
   SUIVI: 'Suivi',

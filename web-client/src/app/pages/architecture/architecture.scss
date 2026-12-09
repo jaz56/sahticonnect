@@ -1,36 +1,6 @@
-// ===================== Présentation éditoriale =====================
-.presentation {
-  background: var(--sc-surface);
-  border-bottom: var(--sc-trait) solid var(--sc-bordure);
-}
+// Page Architecture (mode technique) : état des services en bande, voyants.
+:host { display: block; }
 
-.presentation-contenu {
-  max-width: var(--sc-largeur-contenu);
-  margin: 0 auto;
-  padding: var(--sc-e-48) var(--sc-e-32) var(--sc-e-32);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sc-e-16);
-}
-
-h1 {
-  margin: 0;
-  max-width: 28ch;
-  font-size: var(--sc-t-32);
-  line-height: var(--sc-lh-32);
-  font-weight: var(--sc-graisse-forte);
-  letter-spacing: -0.02em;
-  color: var(--sc-encre);
-}
-
-.accroche {
-  margin: 0;
-  max-width: 62ch;
-  font-size: var(--sc-t-20);
-  line-height: var(--sc-lh-20);
-  color: var(--sc-encre-secondaire);
-}
 
 // ===================== État des services : une bande, cases séparées par des filets =====================
 // les filets sont portés par chaque case (droite, bas) et le cadre masque ceux du bord : une ligne incomplète
@@ -110,34 +80,3 @@ h1 {
   margin: var(--sc-e-16) 0 0;
 }
 
-// ===================== Simulation, connexion =====================
-.niveaux {
-  flex-wrap: wrap;
-  max-width: 100%;
-}
-
-.resultat {
-  margin: var(--sc-e-24) 0 0;
-  padding-top: var(--sc-e-16);
-  border-top: var(--sc-trait) solid var(--sc-bordure);
-
-  .liens {
-    margin-top: var(--sc-e-8);
-  }
-}
-
-.texte {
-  margin: 0;
-  max-width: 72ch;
-}
-
-@media (max-width: 900px) {
-  .presentation-contenu {
-    padding: var(--sc-e-32) var(--sc-e-16) var(--sc-e-24);
-  }
-
-  h1 {
-    font-size: var(--sc-t-28);
-    line-height: var(--sc-lh-28);
-  }
-}

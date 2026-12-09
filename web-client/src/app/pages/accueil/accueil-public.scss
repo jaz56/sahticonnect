@@ -1,0 +1,268 @@
+// Accueil public (déconnecté) : page de présentation, sans terme technique. Même direction que l'application
+// (fond blanc cassé, accent bleu-vert, filets fins) ; illustrations SVG au trait, aucune photo.
+:host { display: block; }
+
+.bande-contenu,
+.heros-contenu {
+  max-width: var(--sc-largeur-contenu);
+  margin: 0 auto;
+  padding: var(--sc-e-64) var(--sc-e-32);
+  box-sizing: border-box;
+}
+
+h2 {
+  margin: 0 0 var(--sc-e-32);
+  font-size: var(--sc-t-28);
+  line-height: var(--sc-lh-28);
+  font-weight: var(--sc-graisse-forte);
+  letter-spacing: -0.015em;
+  color: var(--sc-encre);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--sc-t-20);
+  line-height: var(--sc-lh-20);
+  font-weight: var(--sc-graisse-forte);
+  color: var(--sc-encre);
+}
+
+p { margin: 0; }
+
+// ===================== Présentation =====================
+.heros {
+  background: var(--sc-surface);
+  border-bottom: var(--sc-trait) solid var(--sc-bordure);
+}
+
+.heros-contenu {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sc-e-48);
+}
+
+.heros-texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-24);
+}
+
+.surtitre {
+  font-size: var(--sc-t-15);
+  line-height: var(--sc-lh-15);
+  font-weight: var(--sc-graisse-forte);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  color: var(--sc-accent);
+}
+
+h1 {
+  margin: 0;
+  max-width: 18ch;
+  font-size: 44px;
+  line-height: 52px;
+  font-weight: var(--sc-graisse-forte);
+  letter-spacing: -0.025em;
+  color: var(--sc-encre);
+}
+
+.accroche {
+  max-width: 56ch;
+  font-size: var(--sc-t-20);
+  line-height: var(--sc-lh-20);
+  color: var(--sc-encre-secondaire);
+}
+
+.appel-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sc-e-12);
+}
+
+.bouton-principal {
+  --mdc-filled-button-container-height: 44px;
+  --mat-button-filled-container-height: 44px;
+  padding-inline: var(--sc-e-24);
+  font-size: var(--sc-t-15);
+}
+
+.illustration-heros {
+  width: 100%;
+  max-width: 440px;
+  justify-self: end;
+}
+
+// ===================== Éléments communs des illustrations =====================
+svg {
+  .fond-pale { fill: var(--sc-accent-pale); }
+  .carte rect:first-child { fill: var(--sc-surface); stroke: var(--sc-bordure); stroke-width: 1.5; }
+  .carte.decalee rect:first-child { stroke: var(--sc-bordure-forte); stroke-opacity: 0.45; }
+  .trait-texte { fill: var(--sc-bordure); }
+  .trait-texte.fort { fill: #cfcbc4; }
+  .seuil { stroke: var(--sc-critique); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: 0.55; }
+  .courbe { fill: none; stroke: var(--sc-accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .alerte-halo { fill: var(--sc-critique-pale); }
+  .alerte-point { fill: var(--sc-critique); }
+  .pastille { fill: var(--sc-accent); }
+  .coche { fill: none; stroke: var(--sc-sur-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .contour { fill: none; stroke: var(--sc-accent); stroke-width: 2.5; stroke-linejoin: round; }
+  .contour.plein { fill: var(--sc-surface); stroke: var(--sc-bordure-forte); stroke-width: 1.5; }
+}
+
+// ===================== Bandes =====================
+.bande { background: var(--sc-fond); }
+.bande.blanche { background: var(--sc-surface); border-block: var(--sc-trait) solid var(--sc-bordure); }
+
+// ---------- Comment ça marche ----------
+.etapes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sc-e-32);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-12);
+
+  svg { width: 100%; max-width: 240px; margin-bottom: var(--sc-e-8); }
+
+  p { color: var(--sc-encre-secondaire); max-width: 42ch; }
+}
+
+.numero {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--sc-accent);
+  color: var(--sc-accent);
+  font-family: var(--sc-police-mono);
+  font-size: var(--sc-t-14);
+  font-weight: var(--sc-graisse-moyenne);
+}
+
+// ---------- Pour qui ----------
+.publics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sc-e-24);
+}
+
+.public {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-e-16);
+  padding: var(--sc-e-24);
+  border: var(--sc-trait) solid var(--sc-bordure);
+  border-top: 3px solid var(--sc-accent);
+  border-radius: var(--sc-rayon);
+  background: var(--sc-surface);
+
+  mat-icon { color: var(--sc-accent); font-size: 28px; width: 28px; height: 28px; }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sc-e-12);
+  }
+
+  li {
+    position: relative;
+    padding-left: var(--sc-e-24);
+    color: var(--sc-encre-secondaire);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sc-accent);
+      opacity: 0.7;
+    }
+  }
+}
+
+// ---------- Points forts ----------
+.points-forts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sc-e-32);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; gap: var(--sc-e-16); align-items: flex-start; }
+
+  mat-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--sc-rayon);
+    background: var(--sc-accent-pale);
+    color: var(--sc-accent);
+    font-size: 24px;
+  }
+
+  div { display: flex; flex-direction: column; gap: var(--sc-e-8); }
+  h3 { font-size: var(--sc-t-15); line-height: var(--sc-lh-15); }
+  p { color: var(--sc-encre-secondaire); }
+}
+
+// ---------- Accès de démonstration (discret) ----------
+.derniere .bande-contenu { padding-block: var(--sc-e-32) var(--sc-e-48); }
+
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sc-e-24);
+  padding: var(--sc-e-24);
+  border: var(--sc-trait) dashed var(--sc-bordure-forte);
+  border-radius: var(--sc-rayon);
+  background: var(--sc-surface-sourde);
+
+  h2 { margin: 0 0 var(--sc-e-4); font-size: var(--sc-t-15); line-height: var(--sc-lh-15); }
+  p { font-size: var(--sc-t-12); line-height: var(--sc-lh-12); }
+}
+
+.comptes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sc-e-12) var(--sc-e-32);
+  margin: 0;
+
+  div { display: flex; flex-direction: column; gap: var(--sc-e-4); }
+  dt { font-size: var(--sc-t-12); line-height: var(--sc-lh-12); color: var(--sc-encre-secondaire); }
+  dd { margin: 0; color: var(--sc-encre); }
+}
+
+// ===================== Écrans étroits =====================
+@media (max-width: 1100px) {
+  .heros-contenu { grid-template-columns: minmax(0, 1fr); }
+  .illustration-heros { justify-self: start; max-width: 360px; }
+  .etapes, .publics, .points-forts { grid-template-columns: minmax(0, 1fr); }
+  .etape svg { max-width: 200px; }
+}
+
+@media (max-width: 900px) {
+  .bande-contenu, .heros-contenu { padding: var(--sc-e-48) var(--sc-e-16); }
+  h1 { font-size: 32px; line-height: 40px; }
+  .accroche { font-size: var(--sc-t-15); line-height: 24px; }
+  h2 { font-size: var(--sc-t-20); line-height: var(--sc-lh-20); margin-bottom: var(--sc-e-24); }
+}

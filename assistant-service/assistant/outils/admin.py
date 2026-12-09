@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import formats as f
+from .. import langage as l
 from ..clients import soap
 from ..securite.jetons import ADMIN
 from .base import AucunParametre, Contexte, ErreurOutil, Outil, Proposition
@@ -38,7 +39,7 @@ def _etape_echouee(wf: dict) -> dict | None:
 # ---------------------------------------------------------------- workflows_en_echec
 class WorkflowsEnEchec(_OutilOrchestrateur):
     nom = "workflows_en_echec"
-    description = "Liste les workflows d'alerte à l'état ECHEC (étape en échec et motif), le plus récent en premier."
+    description = "Liste les prises en charge (workflows d'alerte) à l'état ECHEC (étape en échec et motif), le plus récent en premier."
     Parametres = AucunParametre
 
     async def executer(self, ctx: Contexte, p) -> dict:
@@ -46,17 +47,18 @@ class WorkflowsEnEchec(_OutilOrchestrateur):
         return {"workflows": [{
             "id": wf["id"], "patientId": wf["patientId"], "niveau": wf["niveau"], "etapeEnEchec": wf.get("etapeEnEchec"),
             "enCours": wf.get("enCours", False), "dateCreation": wf["dateCreation"],
-            "motif": (_etape_echouee(wf) or {}).get("message")} for wf in workflows]}
+            "motif": (_etape_echouee(wf) or {}).get("message"),
+            "typeIntervention": wf.get("typeIntervention")} for wf in workflows]}
 
     def resumer(self, donnees: dict, p) -> str:
         workflows = donnees["workflows"]
         if not workflows:
-            return "Aucun workflow en échec."
-        lignes = [f"{f.pluriel(len(workflows), 'workflow')} en échec :"]
+            return "Aucune prise en charge en échec."
+        lignes = [f"{f.pluriel(len(workflows), 'prise en charge', 'prises en charge')} en échec :"]
         for wf in workflows:
-            motif = f" : {wf['motif']}" if wf.get("motif") else ""
-            lignes.append(f"- {wf['id']} ({wf['patientId']}, alerte {wf['niveau']}, {f.date_heure(wf['dateCreation'])}), "
-                          f"étape {wf.get('etapeEnEchec') or 'inconnue'}{motif}")
+            lignes.append(f"- {wf['id']} ({wf['patientId']}, alerte {l.CODES.get(wf['niveau'], wf['niveau'])}, "
+                          f"{f.date_heure(wf['dateCreation'])}) : étape {l.etape(wf.get('etapeEnEchec'))}, "
+                          f"{l.motif_echec(wf.get('etapeEnEchec'), wf)}")
         return "\n".join(lignes)
 
 
@@ -76,21 +78,26 @@ class DetailWorkflow(_OutilOrchestrateur):
 
     def resumer(self, donnees: dict, p) -> str:
         wf = donnees["workflow"]
-        lignes = [f"Workflow {wf['id']} ({wf['patientId']}, alerte {wf['niveau']} {wf['alerteId']}) : état {wf['etat']}"
-                  + (f", étape en échec {wf['etapeEnEchec']}" if wf.get("etapeEnEchec") else "")
-                  + (" (en cours d'exécution)" if wf.get("enCours") else "") + "."]
+        etat = "en échec" if wf["etat"] == "ECHEC" else l.ETAPES.get(wf["etat"], wf["etat"]).lower()
+        lignes = [f"Prise en charge {wf['id']} ({wf['patientId']}, alerte {l.CODES.get(wf['niveau'], wf['niveau'])} "
+                  f"{wf['alerteId']}) : {etat}"
+                  + (f" à l'étape {l.etape(wf['etapeEnEchec'])}" if wf.get("etapeEnEchec") else "")
+                  + (" (en cours)" if wf.get("enCours") else "") + "."]
         if wf.get("typeIntervention"):
-            lignes.append(f"Intervention : {wf['typeIntervention']}"
+            lignes.append(f"Intervention : {l.CODES.get(wf['typeIntervention'], wf['typeIntervention'])}"
                           + (f" {wf['referenceExterne']}" if wf.get("referenceExterne") else "")
-                          + (f", facturation {wf['statutFacturation']}" if wf.get("statutFacturation") else "") + ".")
+                          + (f", facturation {l.CODES.get(wf['statutFacturation'], wf['statutFacturation'])}"
+                             if wf.get("statutFacturation") else "") + ".")
         if wf.get("montantTotal") is not None:
             lignes.append(f"Montant : {f.montant(wf['montantTotal'])} (CNAM {f.montant(wf.get('partCNAM'))}, "
                           f"patient {f.montant(wf.get('partPatient'))}).")
         lignes.append("Étapes :")
         for e in wf.get("etapes", []):
-            type_ = " (compensation)" if e.get("type") == "COMPENSATION" else ""
-            lignes.append(f"- {e['nom']}{type_} {e['statut']}, tentative {e['tentative']}, {e['dureeMs']} ms"
-                          + (f" : {e['message']}" if e.get("message") else ""))
+            type_ = " (annulation)" if e.get("type") == "COMPENSATION" else ""
+            statut = l.STATUTS_ETAPE.get(e["statut"], e["statut"])
+            detail = f", {l.motif_echec(e['nom'], wf)}" if e["statut"] == "ECHEC" and e.get("type") != "COMPENSATION" else ""
+            tentatives = f" ({e['tentative']} tentatives)" if (e.get("tentative") or 1) > 1 else ""
+            lignes.append(f"- {l.ETAPES.get(e['nom'], e['nom'])}{type_} : {statut}{tentatives}{detail}")
         return "\n".join(lignes)
 
 
@@ -98,31 +105,32 @@ class DetailWorkflow(_OutilOrchestrateur):
 class RelancerWorkflow(_OutilOrchestrateur):
     nom = "relancer_workflow"
     action = True
-    description = ("ACTION : propose la relance d'un workflow en ECHEC (seules les étapes manquantes sont rejouées). "
+    description = ("ACTION : propose la relance d'une prise en charge (workflow) en ECHEC (seules les étapes manquantes sont rejouées). "
                    "Rien n'est relancé tant que l'utilisateur n'a pas cliqué sur « Confirmer ».")
     Parametres = ParamWorkflow
 
     async def preparer(self, ctx: Contexte, p: ParamWorkflow) -> Proposition:
         wf = await ctx.orchestrateur().get(f"/workflows/{p.workflowId}")
         if wf["etat"] != "ECHEC" or wf.get("enCours"):
-            raise ErreurOutil("WORKFLOW_NON_RELANCABLE", f"Le workflow {p.workflowId} est à l'état {wf['etat']}"
-                              + (" et en cours d'exécution" if wf.get("enCours") else "")
-                              + " : seul un workflow en ECHEC, à l'arrêt, peut être relancé")
+            raise ErreurOutil("WORKFLOW_NON_RELANCABLE", f"La prise en charge {p.workflowId} n'est pas en échec"
+                              + (" (elle est en cours)" if wf.get("enCours") else "")
+                              + " : seule une prise en charge en échec, à l'arrêt, peut être relancée")
         echec = _etape_echouee(wf) or {}
-        details = {"Workflow": p.workflowId, "Patient": wf["patientId"], "Alerte": f"{wf['niveau']} {wf['alerteId']}",
-                   "Étape en échec": wf.get("etapeEnEchec") or "inconnue"}
-        if echec.get("message"):
-            details["Motif"] = echec["message"]
-        return Proposition(f"Relancer le workflow {p.workflowId} ({wf['patientId']}) à partir de l'étape "
-                           f"{wf.get('etapeEnEchec') or 'en échec'}", details, {"workflowId": p.workflowId})
+        details = {"Prise en charge": p.workflowId, "Patient": wf["patientId"],
+                   "Alerte": f"{l.CODES.get(wf['niveau'], wf['niveau'])} ({wf['alerteId']})",
+                   "Étape en échec": l.ETAPES.get(wf.get("etapeEnEchec") or "", "inconnue")}
+        if echec:
+            details["Motif"] = l.majuscule(l.motif_echec(wf.get("etapeEnEchec"), wf)) + "."
+        return Proposition(f"Relancer la prise en charge {p.workflowId} ({wf['patientId']}) à partir de l'étape "
+                           f"{l.etape(wf.get('etapeEnEchec'))}", details, {"workflowId": p.workflowId})
 
     async def executer(self, ctx: Contexte, p: ParamWorkflow) -> dict:
         return {"workflow": await ctx.orchestrateur().post(f"/workflows/{p.workflowId}/relancer")}
 
     def message_succes(self, donnees: dict, parametres: dict) -> str:
         wf = donnees["workflow"]
-        return (f"Relance du workflow {wf['id']} acceptée (exécution en cours) ; suivez sa progression dans "
-                "« Workflows » ou demandez son détail.")
+        return (f"Relance de la prise en charge {wf['id']} acceptée ; suivez sa progression dans "
+                "« Prises en charge » ou demandez son détail.")
 
 
 # ---------------------------------------------------------------- SOAP : utilitaires
@@ -160,7 +168,7 @@ class VerifierDroitsCnam(_OutilCnam):
         a, c = donnees["assure"], donnees["couverture"]
         couvert = c["couvert"] == "true"
         texte = (f"{a['prenom']} {a['nom']} ({a['identifiantPatient']}), vignette {a['codeVignetteCNAM']} valable jusqu'au "
-                 f"{f.date_courte(a['dateFinValidite'])}, filière {a['filiere']}"
+                 f"{f.date_courte(a['dateFinValidite'])}, filière {l.CODES.get(a['filiere'], a['filiere'])}"
                  + (", APCI" if a.get("apci") == "true" else "") + ".\n")
         texte += (f"Acte {donnees['acte']} : {'couvert' if couvert else 'NON couvert'}, taux {c['tauxRemboursement']} %"
                   + (f" ({c['motif']})" if c.get("motif") else "") + ".\n")
@@ -196,7 +204,7 @@ class ComparerGaranties(_OutilCnam):
             lignes.append(f"- {r['libelle']} : total {f.montant(r['montantTotal'])}, taux {r['tauxApplique']} %, "
                           f"CNAM {f.montant(r['partCNAM'])}, patient {f.montant(r['partPatient'])}")
         lignes.append(f"Différence de part patient : {f.montant(donnees['differencePartPatient'])}. "
-                      f"Recommandation du service CNAM : {donnees['recommandation']}.")
+                      f"Recommandation de la CNAM : {donnees['recommandation']}.")
         return "\n".join(lignes)
 
 

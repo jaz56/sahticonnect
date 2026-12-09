@@ -1,0 +1,30 @@
+# Accueil du médecin : patients suivis avec leurs alertes non résolues et leurs interventions (données locales du
+# dashboard seulement : aucun appel aux capteurs ni à la CNAM). Le tri et la sélection se font dans le client.
+query AccueilMedecin {
+  patients {
+    id
+    nom
+    prenom
+    pathologie
+    niveauRisque
+    alertes {
+      id
+      niveau
+      statut
+      typeConstante
+      valeur
+      seuilFranchi
+      message
+      horodatage
+    }
+    interventions {
+      id
+      type
+      etat
+      statutFacturation
+      description
+      referenceExterne
+      dateCreation
+    }
+  }
+}

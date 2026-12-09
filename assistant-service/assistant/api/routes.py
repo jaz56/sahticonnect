@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Depends, Path, Request
 from fastapi.responses import StreamingResponse
 
+from .. import langage
 from ..erreurs import ErreurApi
 from ..moteur import evenements as ev
 from ..moteur.suggestions import SUGGESTIONS
@@ -88,7 +89,8 @@ async def confirmer_action(request: Request, actionId: str = _ID_ACTION,  # noqa
                               appel=r.appel)
     auditer("ECHEC", utilisateur, action=action.id, outil=action.outil, parametres=action.parametres, erreur=r.erreur)
     return ResultatAction(actionId=action.id, outil=action.outil, statut=StatutAction.ECHEC,
-                          message=f"L'action n'a pas abouti : {r.erreur['message']}", appel=r.appel, erreur=r.erreur)
+                          message="L'action n'a pas abouti. " + langage.texte_erreur(
+                              r.erreur["code"], r.erreur["message"], r.appel["service"] if r.appel else None), appel=r.appel, erreur=r.erreur)
 
 
 @routeur.post("/actions/{actionId}/annuler", tags=["Actions"], operation_id="annulerAction",

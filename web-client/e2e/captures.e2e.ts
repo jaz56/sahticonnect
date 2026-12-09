@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { choisirOption, ouvrirSession, seConnecter, simulerAlerte } from './outils';
+import { activerModeTechnique, choisirOption, ouvrirSession, seConnecter, simulerAlerte } from './outils';
 
 /**
  * Captures d'écran de la documentation (docs/captures/), prises contre la stack Docker :
  *   npm run captures
  * Pour des constantes à l'écran, lancer d'abord le capteur (tachycardie de PAT-0001).
  * Connexion Keycloak : admin (accès à tous les écrans), dr.chaabane pour les alertes, ahmed pour l'accès refusé.
+ * Mode normal (langage clair) sauf pour l'architecture et l'échange XML de la CNAM (« mode technique »).
  */
 const DOSSIER = '../docs/captures';
 
@@ -18,10 +19,38 @@ test('connexion Keycloak', async ({ page }) => {
   await page.screenshot({ path: `${DOSSIER}/11-connexion-keycloak.png` });
 });
 
-test('accueil', async ({ page }) => {
+test('accueil public (déconnecté)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('accueil-public')).toBeVisible();
+  await page.screenshot({ path: `${DOSSIER}/00-accueil-public.png`, fullPage: true });
+});
+
+test('accueil admin', async ({ page }) => {
   await seConnecter(page, 'admin');
-  await expect(page.getByTestId('etat-gateway')).toContainText('UP');
+  await expect(page.getByTestId('services-ok').or(page.getByTestId('services-en-panne'))).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500); // indicateurs du jour
   await page.screenshot({ path: `${DOSSIER}/01-accueil.png`, fullPage: true });
+});
+
+test('accueil patient et accueil médecin', async ({ browser }) => {
+  const patient = await ouvrirSession(browser, 'ahmed');
+  await patient.waitForTimeout(2500);
+  await patient.screenshot({ path: `${DOSSIER}/14-accueil-patient.png`, fullPage: true });
+  const medecin = await ouvrirSession(browser, 'dr.chaabane');
+  await medecin.waitForTimeout(2500);
+  await medecin.screenshot({ path: `${DOSSIER}/15-accueil-medecin.png`, fullPage: true });
+});
+
+test('mode technique : menu et page Architecture', async ({ page }) => {
+  await seConnecter(page, 'admin');
+  await page.getByTestId('utilisateur').click();
+  await expect(page.getByTestId('mode-technique')).toBeVisible();
+  await page.screenshot({ path: `${DOSSIER}/16-menu-mode-technique.png` });
+  await page.getByTestId('mode-technique').click();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('lien-architecture').click();
+  await expect(page.getByTestId('etat-gateway')).toContainText('UP', { timeout: 20_000 });
+  await page.screenshot({ path: `${DOSSIER}/13-architecture.png`, fullPage: true });
 });
 
 test('alertes en direct et workflow', async ({ browser }) => {
@@ -67,6 +96,7 @@ test('tableau de bord et fiche patient', async ({ page }) => {
 });
 
 test('CNAM (SOAP)', async ({ page }) => {
+  await activerModeTechnique(page); // onglets d'opérations et échange XML
   await seConnecter(page, 'admin');
   await page.goto('/admin/cnam');
   await page.getByTestId('envoyer-verifier').click();

@@ -1,4 +1,4 @@
-import { HttpContextToken, HttpErrorResponse } from '@angular/common/http';
+import { HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 
 /** Schéma « Erreur » commun aux contrats REST (portail, orchestrateur) et aux fallbacks de la gateway. */
 export interface ErreurApi {
@@ -16,6 +16,11 @@ export interface ErreurApi {
  * (ex. SOAP : la Fault est montrée dans l'écran CNAM) : l'intercepteur n'ouvre alors pas de snackbar.
  */
 export const SANS_NOTIFICATION = new HttpContextToken<boolean>(() => false);
+
+/** Contexte HTTP « sans notification » : l'écran affiche lui-même l'éventuelle erreur. */
+export function sansNotification(): HttpContext {
+  return new HttpContext().set(SANS_NOTIFICATION, true);
+}
 
 /** Lit une réponse d'erreur HTTP au format Erreur (ou en déduit une à défaut). */
 export function lireErreur(reponse: HttpErrorResponse): ErreurApi {

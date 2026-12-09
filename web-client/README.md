@@ -14,7 +14,11 @@ Une route hors de ses rôles mène à l'écran **« Accès refusé »**. Comptes
 
 | Écran | Rôle | Protocole (via la gateway) | Ce qu'il montre |
 |---|---|---|---|
-| Accueil | tous | REST + actuator | Présentation, schéma d'architecture, état de la gateway (`/actuator/health`, public, toutes les 10 s), **« Simuler une alerte »** (`POST /workflows/declencher`, médecin et admin) ou invitation à se connecter |
+| Accueil public | déconnecté | – | Présentation (comment ça marche, pour qui, points forts), « Se connecter », accès de démonstration ; aucun terme technique |
+| Accueil | Patient | REST | Prochain RDV, ordonnances actives, ambulance en cours, raccourcis |
+| Accueil | Médecin | GraphQL `AccueilMedecin` | Patients à risque, alertes non résolues, dernières interventions |
+| Accueil | Admin | REST `/workflows` + actuator | Bilan du jour (alertes, prises en charge en cours / facturées / en échec, parts CNAM et patient), état des services en clair, **« Simuler une alerte »** (`POST /workflows/declencher`) |
+| Architecture | tous, **mode technique** | actuator | Schéma d'architecture et état technique des services (gateway comprise) ; hors mode technique, redirige vers l'accueil |
 | Mon profil | Patient | REST `GET`/`PUT /patients/{id}` | Coordonnées modifiables ; erreurs 400 (`details`) et 409 `EMAIL_DEJA_UTILISE` affichées **sur les champs** |
 | Prendre RDV | Patient | REST `/medecins` → `/creneaux` → `POST /rendez-vous` | Médecin → date → créneaux libres → réservation |
 | Mes RDV | Patient | REST `/rendez-vous` (`PUT`, `DELETE`) | Liste, déplacement (créneaux libres du même médecin), annulation |
@@ -23,8 +27,13 @@ Une route hors de ses rôles mène à l'écran **« Accès refusé »**. Comptes
 | Tableau de bord | Médecin | GraphQL `patients(filtre)` | Patients avec badge de risque, filtres service / pathologie / niveau |
 | Fiche patient | Médecin | GraphQL `patient(id)` + `historiqueSoins` + `resoudreAlerte` | **Une seule requête** : profil, couverture (SOAP), constantes (gRPC), alertes, traitements, interventions. Graphique des constantes (Chart.js) rafraîchi toutes les 5 s, historique paginé, bouton « Résoudre » |
 | Alertes en direct | Médecin | GraphQL **subscriptions** (WebSocket) | `nouvelleAlerte` → liste en temps réel + notification colorée ; `nouvelleIntervention` → fiche qui apparaît |
-| Workflows | Admin | REST `/workflows` + **SSE** `/workflows/flux` | Liste filtrée, frise des 5 étapes (statut, durée, message) mise à jour en direct, « Relancer » si ECHEC. Saga d'escalade : badge « Compensé », étape ESCALADE du workflow CRITIQUE, ligne des compensations (ordre inverse) |
-| CNAM (SOAP) | Admin | **SOAP** `/api/cnam/ws` | Les 4 opérations, résultat lisible, Fault avec son code, onglet « XML » (enveloppe envoyée, réponse brute) |
+| Prises en charge | Admin | REST `/workflows` + **SSE** `/workflows/flux` | Liste filtrée, frise des 5 étapes en langage clair (message brut et durée en mode technique) mise à jour en direct, « Relancer » si échec. Saga d'escalade : badge « Compensée », étape « Aggravation prise en compte » du workflow CRITIQUE, ligne des annulations (ordre inverse) |
+| Droits et facturation CNAM | Admin | **SOAP** `/api/cnam/ws` | Les 4 opérations (noms d'opération en mode technique), résultat lisible, erreur expliquée ; en mode technique, code de la Fault et onglet « XML » (enveloppe envoyée, réponse brute) |
+
+**Mode technique** (menu de l'utilisateur, mémorisé dans le navigateur, désactivé par défaut) : sans lui, aucun
+protocole, nom de service, URL, code interne ni exception n'est affiché (`core/langage-clair.ts`, pipe `clair`) ;
+avec lui, étiquettes de protocole dans la barre latérale, appel réel sous chaque titre (`LigneTechnique`), détails
+bruts, ligne « via … » et mode de l'assistant, page Architecture. Vérifié par `e2e/sans-jargon.e2e.ts`.
 
 ### Comment chaque protocole est consommé
 
@@ -87,7 +96,7 @@ Prises par Playwright contre la stack Docker (`npm run captures`), dans [`docs/c
 | ![Accueil](../docs/captures/01-accueil.png) Accueil | ![Prise de RDV](../docs/captures/02-prise-rdv.png) Prise de RDV (REST) |
 | ![Tableau de bord](../docs/captures/03-tableau-de-bord.png) Tableau de bord (GraphQL) | ![Fiche patient](../docs/captures/04-fiche-patient.png) Fiche patient (GraphQL) |
 | ![Alertes en direct](../docs/captures/05-alertes-direct.png) Alertes en direct (subscriptions) | ![Workflows](../docs/captures/06-workflows.png) Workflows (REST + SSE) |
-| ![CNAM](../docs/captures/07-cnam-soap.png) CNAM (SOAP) | ![Fault SOAP](../docs/captures/08-cnam-fault-xml.png) SOAP Fault et XML brut |
+| ![CNAM](../docs/captures/07-cnam-soap.png) Droits et facturation CNAM | ![Fault SOAP](../docs/captures/08-cnam-fault-xml.png) SOAP Fault et XML brut (mode technique) |
 | ![Réponse partielle](../docs/captures/09-reponse-partielle.png) Réponse partielle : dossier-cnam arrêté, seule la couverture est remplacée par la puce | ![Saga](../docs/captures/10-saga-compensation.png) Saga d'escalade : workflow ELEVEE « Compensé », compensations en ordre inverse |
 
 ## Contrat
