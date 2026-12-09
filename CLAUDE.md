@@ -135,6 +135,18 @@ Une base PostgreSQL par service (database-per-service).
     `ExecuteurAvecCorrelation` (dashboard). Alerte gRPC sans requête → identifiant = WF-… ; capteur : `CAP-0001-<date>`.
   - Format de journal commun (`logging.pattern.console`) : `[corrId] date niveau [thread] logger : message`, gateway comprise.
   - Orchestrateur `mem_limit: 768m` (85 % de 512m mesurés). Dockerfiles : 3 essais Maven (-U), eol=lf.
+- [x] Refonte visuelle du web-client (phases A et B) : direction « dossier clinique »
+  - Tag `v1.0.0` = fin du bonus 3 (`ec6086e`) ; phase B terminée au commit `388cd56` (7 commits après le tag).
+  - Tokens `--sc-*` (`_tokens.scss`), thème Material personnalisé (`_theme.scss`), primitives (`sc-form-grid`,
+    `sc-cluster--champs`, `sc-actions`, `app-champ`) + filet de sécurité global ; thème Keycloak `sahticonnect`.
+  - Test de mise en page `e2e/mise-en-page.e2e.ts` (3 rôles, 1440 et 390 px) : 0 erreur ; captures avant/après
+    dans `docs/captures/refonte/phase-b/`.
+- [ ] Proposition de refonte « moderne » (décision en attente, NON appliquée au code)
+  - Maquette Claude Design : https://claude.ai/artifact/SdXtueZU7WR8RncuNhJjrU (tableau de bord médecin avec
+    statistiques et graphiques, fiche patient avec courbes de constantes).
+  - Si elle est appliquée : les statistiques issues de l'orchestrateur (délai alerte → intervention, durées des étapes)
+    restent réservées à ADMIN (matrice de la gateway inchangée) ; les autres viennent du GraphQL existant.
+- [ ] Prochain chantier : bonus 4, `assistant-service` (FastAPI)
 - [ ] Étape 8 : tests et documentation
 
 Ordre de réalisation : 7 → 5 → 6 → bonus (Keycloak) → 8.
