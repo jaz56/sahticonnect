@@ -5,6 +5,7 @@ un orchestrateur, une API Gateway et un client web Angular. Tout est dockerisé.
 
 ## Environnement
 - Windows + PowerShell : toujours donner des commandes PowerShell (pas de bash).
+- Réponses en français.
 - Java 21, Spring Boot 3, Maven. Angular pour le front. Python pour le capteur simulé.
 
 ## Services
@@ -163,9 +164,14 @@ Une base PostgreSQL par service (database-per-service).
     Compose : conteneur `assistant` (256m, non root), la gateway l'attend (pas l'inverse). 10 conteneurs.
   - Angular : bouton « Assistant » de la barre du haut → `PanneauAssistant` (SSE fetch-event-source, cartes d'action,
     ligne « via GraphQL · dashboard-medical · 84 ms », badge du mode) ; couvert par `e2e/mise-en-page.e2e.ts`.
-  - Tests : 175 pytest (respx), Vitest, Playwright `e2e/assistant.e2e.ts` (mode règles).
-  - Besoin de contrat signalé, NON appliqué : pas d'endpoint listant les missions d'ambulance d'un patient
-    (`GET /urgences/ambulances?patientId=`) ; `suivi_ambulance` exige donc un identifiant AMB-….
+  - Tests : 178 pytest (respx), Vitest, Playwright `e2e/assistant.e2e.ts` (mode règles).
+  - Contrat portail 1.1.0 : `GET /urgences/ambulances?patientId=&enCours=` (plus récentes d'abord, patient connecté →
+    filtrée sur lui, autre patientId → 403). `suivi_ambulance` : mission en cours du patient par défaut, AMB-… facultatif ;
+    écran « Suivi ambulance » : mission en cours affichée directement, champ AMB- facultatif.
+  - Données de démonstration (base vide) : orchestrateur `WF-AAAA-900001` en ECHEC (PAT-0003, ELEVEE, FC 118,
+    INTERVENTION_DECLENCHEE « portail-patient indisponible »), relançable jusqu'à FACTUREE ; alerte partagée
+    `ALR-AAAA-900005` dans le dashboard. Le Playwright admin l'utilise (aucun docker stop/start) ; s'il a déjà été
+    relancé, le test le remet en ECHEC en base (psql) pour rester rejouable.
 - [ ] Étape 8 : tests et documentation
 
 Ordre de réalisation : 7 → 5 → 6 → bonus (Keycloak) → 8.

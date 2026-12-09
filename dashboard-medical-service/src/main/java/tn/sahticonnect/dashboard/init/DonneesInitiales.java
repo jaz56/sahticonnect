@@ -114,6 +114,11 @@ public class DonneesInitiales implements CommandLineRunner {
         alerteRepository.save(alerte(annee, 900004, "PAT-0005", NiveauAlerte.CRITIQUE,
                 StatutAlerte.NOUVELLE, TypeConstante.CHUTE, 1, "Chute détectée",
                 "Alerte CRITIQUE : chute détectée", maintenant.minusMinutes(30)));
+        // alerte du workflow en ECHEC de l'orchestrateur (WF-AAAA-900001) : enregistrée, mais le RDV d'urgence a échoué
+        // (portail indisponible) ; la relance du workflow publiera la fiche liée à cette alerte
+        alerteRepository.save(alerte(annee, 900005, "PAT-0003", NiveauAlerte.ELEVEE,
+                StatutAlerte.NOUVELLE, TypeConstante.FREQUENCE_CARDIAQUE, 118, "FC ≥ 110",
+                "Alerte ELEVEE : fréquence cardiaque 118 bpm (FC ≥ 110)", maintenant.minusMinutes(40)));
 
         // ---------- Interventions de démonstration ----------
         Intervention ambulance = intervention(annee, "PAT-0001", TypeIntervention.AMBULANCE, ahmed.getId(),

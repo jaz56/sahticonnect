@@ -20,6 +20,7 @@ import tn.sahticonnect.orchestrateur.entity.EtatWorkflow;
 import tn.sahticonnect.orchestrateur.entity.NiveauAlerte;
 import tn.sahticonnect.orchestrateur.entity.TypeMesure;
 import tn.sahticonnect.orchestrateur.entity.NomEtape;
+import tn.sahticonnect.orchestrateur.init.DonneesDemonstration;
 import tn.sahticonnect.orchestrateur.entity.Workflow;
 import tn.sahticonnect.orchestrateur.repository.WorkflowRepository;
 import tn.sahticonnect.orchestrateur.service.AlerteRecue;
@@ -303,6 +304,35 @@ class OrchestrateurIntegrationTest {
         mvc.perform(MockMvcRequestBuilders.post("/workflows/" + id + "/relancer"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("WORKFLOW_NON_RELANCABLE"));
+    }
+
+    @Test
+    void donneesDeDemonstration_workflowEnEchecRelancable_jusquaFacturee() throws Exception {
+        String id = DonneesDemonstration.identifiantWorkflow(java.time.Year.now().getValue());
+        Workflow demo = repository.findById(id).orElseThrow();
+        assertThat(demo.getEtat()).isEqualTo(EtatWorkflow.ECHEC);
+        assertThat(demo.getEtapeEnEchec()).isEqualTo(NomEtape.INTERVENTION_DECLENCHEE);
+        assertThat(demo.getPatientId()).isEqualTo("PAT-0003");
+        assertThat(demo.getEtapes()).extracting(e -> e.getNom() + ":" + e.getStatut()).containsExactly(
+                "ALERTE_RECUE:OK", "DROITS_VERIFIES:OK", "INTERVENTION_DECLENCHEE:ECHEC");
+        assertThat(demo.getEtapes().get(2).getMessage()).contains("portail-patient indisponible");
+
+        mvc.perform(MockMvcRequestBuilders.post("/workflows/" + id + "/relancer"))
+                .andExpect(status().isAccepted());
+
+        Workflow wf = attendreFin(id);
+        assertThat(wf.getEtat()).isEqualTo(EtatWorkflow.FACTUREE);
+        assertThat(wf.getTentative()).isEqualTo(2);
+        assertThat(wf.getReferenceExterne()).isEqualTo("RDV-2026-000043");
+        // étapes déjà réussies non rejouées ; vignette connue : pas de nouvel appel consulterHistorique
+        SERVICES.verify(0, postRequestedFor(urlEqualTo("/graphql")).withRequestBody(containing("mutation enregistrerAlerte")));
+        SERVICES.verify(0, postRequestedFor(urlEqualTo("/ws")).withRequestBody(containing("verifierDroitsCNAMRequest")));
+        SERVICES.verify(0, postRequestedFor(urlEqualTo("/ws")).withRequestBody(containing("consulterHistoriqueRequest")));
+        SERVICES.verify(1, postRequestedFor(urlEqualTo("/rendez-vous"))
+                .withRequestBody(matchingJsonPath("$.identifiantPatient", equalTo("PAT-0003"))));
+        SERVICES.verify(1, postRequestedFor(urlEqualTo("/graphql")).withRequestBody(containing("mutation creerIntervention"))
+                .withRequestBody(containing(demo.getAlerteId())));
+        SERVICES.verify(1, postRequestedFor(urlEqualTo("/ws")).withRequestBody(containing("VG-2026-000003")));
     }
 
     // ===================== API =====================

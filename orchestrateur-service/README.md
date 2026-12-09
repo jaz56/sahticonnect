@@ -181,6 +181,10 @@ Pour un workflow complet, démarrer les 4 autres services (voir le README racine
 quand même : il retente l'abonnement gRPC en arrière-plan, et les workflows déclenchés finissent en `ECHEC`
 (relançables).
 
+- **Données de démonstration** (`init/DonneesDemonstration`, chargées seulement si la base est vide) : le workflow
+  `WF-AAAA-900001` en `ECHEC` (PAT-0003, alerte ÉLEVÉE FC 118 bpm `ALR-AAAA-900005`, droits vérifiés, RDV d'urgence en
+  échec « portail-patient indisponible »). `POST /workflows/WF-AAAA-900001/relancer` le termine en `FACTUREE`
+  (l'alerte existe aussi dans les données du dashboard, la vignette dans celles de dossier-cnam).
 - **Profil par défaut** : H2 en mémoire. Console : http://localhost:8085/h2-console (`jdbc:h2:mem:orchestrateur`, utilisateur `sa`).
 - **Profil `docker`** : PostgreSQL (`DB_URL`, `DB_USER`, `DB_PASSWORD`). Adresses des services : `TELEMETRIE_ADRESSE`,
   `CNAM_URL`, `PORTAIL_URL`, `DASHBOARD_URL` (par défaut les noms des conteneurs).
