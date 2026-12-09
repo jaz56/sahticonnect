@@ -141,9 +141,9 @@ class PatientsARisque(_OutilDashboard):
         if not patients:
             return "Aucun patient à risque ELEVE ou CRITIQUE actuellement." if donnees["niveauMinimum"] == "ELEVE" \
                 else f"Aucun patient au niveau {donnees['niveauMinimum']} ou au-dessus."
-        lignes = [f"{len(patients)} patient(s) à risque :"]
+        lignes = [f"{f.pluriel(len(patients), 'patient')} à risque :"]
         for pt in patients:
-            nouvelles = f", {pt['alertesNouvelles']} alerte(s) nouvelle(s)" if pt["alertesNouvelles"] else ""
+            nouvelles = f", {f.pluriel(pt['alertesNouvelles'], 'alerte nouvelle')}" if pt["alertesNouvelles"] else ""
             lignes.append(f"- {pt['niveauRisque']} : {_nom(pt)} ({pt['id']}), {pt['pathologie']}{nouvelles}")
         return "\n".join(lignes)
 
@@ -178,7 +178,7 @@ class AlertesNonResolues(_OutilDashboard):
         alertes = donnees["alertes"]
         if not alertes:
             return "Aucune alerte non résolue."
-        lignes = [f"{donnees['total']} alerte(s) non résolue(s) :"]
+        lignes = [f"{f.pluriel(donnees['total'], 'alerte non résolue', 'alertes non résolues')} :"]
         for a in alertes:
             lignes.append(f"- {a['id']} {a['niveau']} ({a['statut']}) : {a['patient']} ({a['patientId']}), "
                           f"{f.CONSTANTES.get(a['typeConstante'], a['typeConstante'])} {f.nombre(a['valeur'])}, "

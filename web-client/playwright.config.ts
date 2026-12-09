@@ -5,10 +5,13 @@ import { defineConfig, devices } from '@playwright/test';
  * client sur http://localhost:4200, qui appelle la gateway (8080), qui relaie vers les services.
  *   npm run e2e            → parcours (e2e/parcours.e2e.ts)
  *   npm run captures       → captures d'écran de la documentation (docs/captures/)
+ * Les données de démonstration sont photographiées avant les tests et restaurées à la fin (e2e/donnees-demo.ts) :
+ * les RDV, alertes, workflows… créés par les tests ne restent pas dans la démo.
  */
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
+  globalSetup: './e2e/donnees-demo.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,

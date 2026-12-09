@@ -52,7 +52,7 @@ class WorkflowsEnEchec(_OutilOrchestrateur):
         workflows = donnees["workflows"]
         if not workflows:
             return "Aucun workflow en échec."
-        lignes = [f"{len(workflows)} workflow(s) en échec :"]
+        lignes = [f"{f.pluriel(len(workflows), 'workflow')} en échec :"]
         for wf in workflows:
             motif = f" : {wf['motif']}" if wf.get("motif") else ""
             lignes.append(f"- {wf['id']} ({wf['patientId']}, alerte {wf['niveau']}, {f.date_heure(wf['dateCreation'])}), "
@@ -223,7 +223,7 @@ class HistoriqueCnam(_OutilCnam):
         a, entrees = donnees["assure"], donnees["entrees"]
         if not entrees:
             return f"Aucun soin dans l'historique CNAM de {a['prenom']} {a['nom']} ({a['identifiantPatient']}) pour cette période."
-        lignes = [f"Historique CNAM de {a['prenom']} {a['nom']} ({a['identifiantPatient']}), {len(entrees)} entrée(s) :"]
+        lignes = [f"Historique CNAM de {a['prenom']} {a['nom']} ({a['identifiantPatient']}), {f.pluriel(len(entrees), 'entrée')} :"]
         for e in entrees[:15]:
             actes = ", ".join(f"{x['lettreCle']} {f.nombre(x['coefficient'])}" for x in e.get("actes", []))
             feuille = f" [{e['numeroFeuilleSoins']}]" if e.get("numeroFeuilleSoins") else ""

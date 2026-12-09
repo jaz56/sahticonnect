@@ -94,6 +94,7 @@ docker build -f assistant-service/Dockerfile --target tests .
 | `test_actions.py` | confirmation obligatoire, usage unique, expiration 5 min, action d'un autre utilisateur, audit |
 | `test_injection.py` | consigne cachée dans un résultat d'outil : aucune action, signalée et tracée |
 | `test_regles.py` | mode règles : au moins 15 phrases réelles par rôle, refus des conseils médicaux, suites de conversation |
+| `test_formulation.py` | pluriels accordés (0, 1, 2…), jamais « (s) » ; ligne « via » (`outil_appele`) présente quand le résultat est vide |
 | `test_ia.py` | mode IA (faux client) : streaming, boucle d'outils, enveloppe « données », bascule IA → règles |
 
 Scénarios de bout en bout (Playwright, mode règles) : `web-client/e2e/assistant.e2e.ts`.

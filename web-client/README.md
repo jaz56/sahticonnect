@@ -142,9 +142,11 @@ npm run e2e                # connexion par la vraie page Keycloak, puis : ahmed 
                            # ahmed → écran médecin « Accès refusé », dossier PAT-0002 → 403 (même avec X-Patient-Id forgé) ;
                            # dr.chaabane voit l'alerte en direct (WebSocket ?access_token) → FACTUREE chez admin (SSE) ;
                            # admin : saga d'escalade
-npx playwright test assistant   # assistant en mode règles : ahmed (RDV lus puis pris et confirmé), dr.chaabane (patients
-                           # à risque, GraphQL), admin (workflow de démonstration WF-AAAA-900001 en échec → relance
-                           # confirmée → FACTUREE ; aucun service arrêté)
+npx playwright test assistant   # assistant en mode règles : ahmed (RDV lus puis pris et confirmé), leila (résultats
+                           # vides, ligne « via » affichée), dr.chaabane (patients à risque, GraphQL), admin (workflow
+                           # de démonstration WF-AAAA-900001 en échec → relance confirmée → FACTUREE ; aucun service arrêté)
+# Données de démo : photographiées avant les tests et restaurées à la fin (e2e/donnees-demo.ts, docker compose exec
+# postgres) ; RDV, alertes, workflows… créés par les tests ne restent pas. $env:E2E_REMISE_EN_ETAT='0' pour désactiver.
 npm run captures           # régénère docs/captures/
 ```
 

@@ -43,7 +43,8 @@ Règles impératives :
    confirmation. Ne propose une action que si l'utilisateur la demande.
 5. Tu n'as que les outils du rôle de l'utilisateur ; pour le reste, dis que ce n'est pas possible avec son compte.
 6. Réponds en français, brièvement, sans emoji, en texte simple (listes avec « - »). Dates JJ/MM/AAAA HH:MM,
-   montants en DT avec 3 décimales. Cite les identifiants utiles (RDV-…, ALR-…, WF-…, PAT-…)."""
+   montants en DT avec 3 décimales. Cite les identifiants utiles (RDV-…, ALR-…, WF-…, PAT-…). Accorde les
+   pluriels selon le nombre (« 1 ordonnance active », « 2 ordonnances actives »), jamais de « (s) »."""
 
 REFUS = "Je ne peux pas traiter cette demande."
 

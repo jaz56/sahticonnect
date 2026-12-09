@@ -52,7 +52,7 @@ class MesProchainsRdv(_OutilPortail):
         rdvs = donnees["rendezVous"]
         if not rdvs:
             return "Vous n'avez aucun rendez-vous à venir."
-        lignes = [f"Vous avez {len(rdvs)} rendez-vous à venir :" if len(rdvs) > 1 else "Vous avez 1 rendez-vous à venir :"]
+        lignes = [f"Vous avez {f.pluriel(len(rdvs), 'rendez-vous à venir', 'rendez-vous à venir')} :"]
         for r in rdvs:
             motif = f" ({r['motif']})" if r.get("motif") else ""
             lignes.append(f"- {f.date_heure(r['debut'])}, {r['medecin']}, {f.TYPES_CONSULTATION.get(r['type'], r['type'])}"
@@ -213,7 +213,7 @@ class MesOrdonnancesActives(_OutilPortail):
         ordonnances = donnees["ordonnances"]
         if not ordonnances:
             return "Vous n'avez aucune ordonnance active."
-        lignes = [f"Vous avez {len(ordonnances)} ordonnance(s) active(s) :"]
+        lignes = [f"Vous avez {f.pluriel(len(ordonnances), 'ordonnance active')} :"]
         for o in ordonnances:
             lignes.append(f"- {o['id']}, {o.get('medecin') or 'médecin non précisé'}, "
                           f"valable jusqu'au {f.date_courte(o.get('dateFinValidite'))} :")

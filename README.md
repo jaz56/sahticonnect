@@ -36,7 +36,7 @@ Le détail des comptes est dans [Utilisateurs de démo](#sécurité-bonus--keycl
 | **Bonus 3** | Identifiant de corrélation dans tous les services (HTTP et gRPC), propagé sur chaque appel, même format de journal | [Suivre une requête](#suivre-une-requête-dans-tous-les-services-bonus) |
 | **Bonus 4** | Assistant conversationnel (FastAPI) : outils par rôle sur les 3 protocoles via la gateway, jeton relayé, actions confirmées, mode IA (Claude) ou mode règles hors ligne | [assistant-service](assistant-service/README.md) |
 | **Interface** | Système de design « dossier clinique » (tokens, Material 3 personnalisé, primitives de mise en page), thème Keycloak assorti, favicon, contrôle automatique de la mise en page | [README du client web](web-client/README.md#système-de-design) |
-| **Tests** | `mvnw verify` par service, Vitest, Playwright (15 tests contre la stack), pytest (assistant), scripts PowerShell par protocole | [Tester](#tester) |
+| **Tests** | `mvnw verify` par service, Vitest, Playwright (16 tests contre la stack, données de démo restaurées à la fin), pytest (assistant), scripts PowerShell par protocole | [Tester](#tester) |
 
 ## Contrats et captures
 
@@ -490,6 +490,48 @@ Pas à pas :
 6. **Ambulance** : `..\docs\tests\rest\tester-rest.ps1` crée une mission. Son statut avance tout seul
    (DEPECHEE → SUR_PLACE → TRANSPORT → TERMINEE, toutes les 30 s).
 
+## Scénario de démo : résilience + assistant
+
+Une panne du portail-patient pendant une alerte, puis la reprise demandée à l'assistant (stack Docker démarrée,
+client web http://localhost:4200, mots de passe `demo`) :
+
+1. **Panne** : `docker compose stop portail-patient`.
+2. **Alerte simulée** : connecté en `admin`, Accueil → « Simuler une alerte » (par exemple PAT-0004, ÉLEVÉE).
+3. **Workflow en ECHEC** : `admin` → « Workflows ». La frise montre :
+   - ALERTE_RECUE et DROITS_VERIFIES OK (dashboard et CNAM répondent) ;
+   - INTERVENTION_DECLENCHEE en ECHEC : le RDV d'urgence n'a pas pu être pris, après 3 tentatives ;
+   - FICHE_PUBLIEE OK : l'intervention est publiée « à l'état ECHEC », le médecin est prévenu ;
+   - FACTUREE ignorée : rien à facturer sans intervention.
+4. **Reprise** : `docker compose start portail-patient` ; attendre qu'il soit `healthy` (`docker compose ps`).
+5. **L'assistant relance** : toujours en `admin`, bouton « Assistant » :
+   - « Quels workflows sont en échec ? » : le workflow apparaît avec son étape et son motif, et la ligne
+     « via REST · orchestrateur · N ms » montre l'appel réel ;
+   - « Relance le workflow WF-… » : l'assistant PROPOSE la relance dans une carte, rien n'est encore modifié ;
+   - « Confirmer » : seules les étapes manquantes sont rejouées (le RDV d'urgence est pris, puis la feuille de soins
+     est émise ; la fiche n'est pas republiée).
+6. **FACTUREE** : « Détail du workflow WF-… » dans l'assistant, ou la frise de « Workflows » (étapes de la 2e tentative).
+
+Le même scénario, sans interface (PowerShell, jeton du client `scripts`) :
+
+```powershell
+docker compose stop portail-patient
+$jeton = (Invoke-RestMethod -Method Post http://localhost:8180/realms/sahticonnect/protocol/openid-connect/token `
+  -Body @{ grant_type = 'password'; client_id = 'scripts'; username = 'admin'; password = 'demo' }).access_token
+$h = @{ Authorization = "Bearer $jeton" }
+$alerte = @{ alerteId = "ALR-2026-{0}" -f (Get-Random -Minimum 700000 -Maximum 799999); patientId = 'PAT-0004'
+  niveau = 'ELEVEE'; typeMesure = 'FREQUENCE_CARDIAQUE'; valeur = 118; seuilFranchi = 'FC >= 110'
+  message = 'Alerte ELEVEE : FC 118'; horodatage = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz') } | ConvertTo-Json
+$wf = Invoke-RestMethod -Method Post http://localhost:8080/api/orchestrateur/workflows/declencher -Headers $h `
+  -ContentType 'application/json' -Body $alerte
+# quelques secondes plus tard : ECHEC, étape INTERVENTION_DECLENCHEE
+Invoke-RestMethod "http://localhost:8080/api/orchestrateur/workflows/$($wf.id)" -Headers $h | Select-Object etat, etapeEnEchec
+docker compose start portail-patient
+# puis, dans l'assistant (admin) : « Relance le workflow <id> » → Confirmer → FACTUREE
+```
+
+Le workflow de démonstration `WF-AAAA-900001` (PAT-0003, déjà en ECHEC sur une base neuve) permet de montrer
+l'étape 5 sans arrêter de service.
+
 ## Tester
 
 Chaque service se teste avec `.\mvnw.cmd verify` : tests unitaires et d'intégration. Avec les services démarrés,
@@ -509,11 +551,11 @@ jeton Keycloak avec le client `scripts` ([`docs/tests/jeton-keycloak.ps1`](docs/
 | GraphQL | [`docs/tests/graphql/tester-graphql.ps1`](docs/tests/graphql/tester-graphql.ps1) | Queries, mutations, erreurs et une subscription en WebSocket |
 | Orchestrateur | [`docs/tests/orchestrateur/tester-orchestrateur.ps1`](docs/tests/orchestrateur/tester-orchestrateur.ps1) | Déclenchement manuel, suivi des étapes, idempotence, relance, erreurs |
 | Bout en bout | [`docs/tests/e2e/demo.ps1`](docs/tests/e2e/demo.ps1) | Capteur → telemetrie → orchestrateur → CNAM, portail, dashboard |
-| Assistant | `cd assistant-service; .venv\Scripts\python -m pytest -q` (ou `docker build -f assistant-service/Dockerfile --target tests .`) | 178 tests : contrat, jetons, rôles, chaque outil (gateway simulée), confirmation, injection de prompt, mode règles (15+ phrases par rôle), mode IA et bascule |
-| Client web | `cd web-client; npx playwright test assistant` | Assistant en mode règles : ahmed lit ses RDV puis en prend un (confirmé) ; dr.chaabane, patients à risque ; admin relance le workflow de démonstration en échec (WF-AAAA-900001) jusqu'à FACTUREE, sans arrêter aucun service |
+| Assistant | `cd assistant-service; .venv\Scripts\python -m pytest -q` (ou `docker build -f assistant-service/Dockerfile --target tests .`) | 198 tests : contrat, jetons, rôles, chaque outil (gateway simulée), confirmation, injection de prompt, mode règles (15+ phrases par rôle), mode IA et bascule, accord du pluriel, ligne « via » sur résultat vide |
+| Client web | `cd web-client; npx playwright test assistant` | Assistant en mode règles : ahmed lit ses RDV puis en prend un (confirmé) ; leila, résultats vides avec la ligne « via » ; dr.chaabane, patients à risque ; admin relance le workflow de démonstration en échec (WF-AAAA-900001) jusqu'à FACTUREE, sans arrêter aucun service |
 | Client web | `cd web-client; npm test` | 47 tests unitaires (Vitest) : suivi ambulance, assistant (SSE, confirmation, erreurs), SOAP, intercepteurs (erreurs, jeton), gardes de rôle, SSE, fusion liste REST + flux SSE, pipe DT, fiche partielle, frise |
 | Client web | `cd web-client; npx playwright test mise-en-page` | Mise en page de TOUS les écrans des 3 rôles, à 1440 et 390 px : échoue si deux champs ou boutons voisins sont à moins de 12 px, si un champ et un bouton d'une même ligne ne sont pas alignés, si un élément interactif est à moins de 16 px du bord de son bloc, si un champ n'a pas de libellé au-dessus, si la page défile horizontalement ou si un texte déborde |
-| Client web | `cd web-client; npm run e2e` | Playwright contre la stack Docker, avec connexion Keycloak : ahmed prend un RDV ; ahmed bloqué sur l'écran médecin et sur le dossier d'un autre (403) ; alerte en direct chez dr.chaabane → FACTUREE chez admin ; saga chez admin |
+| Client web | `cd web-client; npm run e2e` | Playwright contre la stack Docker, avec connexion Keycloak : ahmed prend un RDV ; ahmed bloqué sur l'écran médecin et sur le dossier d'un autre (403) ; alerte en direct chez dr.chaabane → FACTUREE chez admin ; saga chez admin. Comme pour tous les tests Playwright, les bases de démo (portail, dashboard, cnam, orchestrateur) sont photographiées avant et restaurées à la fin ([`e2e/donnees-demo.ts`](web-client/e2e/donnees-demo.ts), `docker compose exec`, aucun service arrêté ; `$env:E2E_REMISE_EN_ETAT='0'` pour désactiver) |
 | Sécurité | `cd api-gateway; .\mvnw.cmd verify` | Matrice rôle × route, 401/403 (JSON et SOAP Fault), X-Patient-Id injecté et usurpation supprimée, jeton WebSocket, routes publiques |
 | Corrélation | `.\mvnw.cmd verify` (chaque service) | Filtre (en-tête repris, généré, refusé s'il est invalide ; MDC sur un autre thread), intercepteurs gRPC serveur et client, SOAP via l'exécuteur du dashboard, workflow de l'orchestrateur : même identifiant sur tous ses appels SOAP/REST/GraphQL (requête HTTP, puis alerte gRPC → WF-…) |
 

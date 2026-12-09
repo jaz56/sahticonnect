@@ -56,3 +56,17 @@ def nombre(valeur: object) -> str:
     except (TypeError, ValueError):
         return str(valeur)
     return str(int(v)) if v.is_integer() else f"{v:g}".replace(".", ",")
+
+
+def pluriel(n: int, singulier: str, pluriel_: str | None = None) -> str:
+    """Nombre et mot(s) accordés : « 1 ordonnance active », « 2 ordonnances actives », « 0 workflow en échec ».
+
+    En français, 0 et 1 sont au singulier. ``singulier`` peut contenir plusieurs mots : sans forme plurielle
+    explicite, chaque mot reçoit un « s » (sauf ceux qui finissent déjà par s, x ou z).
+    """
+    if abs(n) >= 2:
+        mots = pluriel_ if pluriel_ is not None else " ".join(
+            m if m[-1:] in ("s", "x", "z") else m + "s" for m in singulier.split(" "))
+    else:
+        mots = singulier
+    return f"{n} {mots}"

@@ -1,17 +1,16 @@
 import { APIRequestContext, Page, expect, test } from '@playwright/test';
-import { execSync } from 'node:child_process';
 import { prochainJourOuvre, seConnecter } from './outils';
 
 /**
  * Assistant (bonus 4), en mode règles (sans ANTHROPIC_API_KEY), contre la stack Docker complète :
- *   - ahmed demande ses prochains rendez-vous, puis en prend un et le confirme (puis l'annule, pour rejouer le test) ;
+ *   - ahmed demande ses prochains rendez-vous, puis en prend un et le confirme (puis l'annule) ;
+ *   - leila n'a ni rendez-vous ni ambulance : réponse vide, mais la ligne « via … » de l'appel réel est affichée ;
  *   - dr.chaabane demande les patients à risque ;
  *   - admin demande les workflows en échec et relance le workflow de démonstration (WF-AAAA-900001) jusqu'à FACTUREE.
  * Chaque réponse montre l'appel réel (« via REST · portail-patient · N ms ») : rien n'est inventé.
+ * Les données modifiées (RDV, relance du workflow…) sont restaurées à la fin de l'exécution (e2e/donnees-demo.ts).
  *   npx playwright test assistant
  */
-
-const RACINE = '..';
 
 async function ouvrirAssistant(page: Page): Promise<void> {
   await page.getByTestId('ouvrir-assistant').click();
@@ -62,6 +61,22 @@ test('ahmed : prochains rendez-vous, puis prise de rendez-vous avec confirmation
   reponse = await demander(page, `Annuler le rendez-vous ${rdvId}`);
   await reponse.getByTestId('confirmer-action').click();
   await expect(reponse.getByTestId('resultat-action')).toContainText('Exécutée');
+});
+
+test("leila : résultats vides (aucun RDV, aucune ambulance), la ligne « via » reste affichée ; pluriels accordés", async ({ page }) => {
+  await seConnecter(page, 'leila');
+  await ouvrirAssistant(page);
+  let reponse = await demander(page, 'Quels sont mes prochains rendez-vous ?');
+  await expect(reponse).toContainText("Vous n'avez aucun rendez-vous à venir.");
+  await expect(reponse.getByTestId('appel-outil')).toHaveText(/via REST · portail-patient · \d+ ms/);
+
+  reponse = await demander(page, 'Où est mon ambulance ?');
+  await expect(reponse).toContainText("Vous n'avez aucune mission d'ambulance en cours.");
+  await expect(reponse.getByTestId('appel-outil')).toHaveText(/via REST · portail-patient · \d+ ms/);
+
+  reponse = await demander(page, 'Quelles sont mes ordonnances actives ?');
+  await expect(reponse).toContainText('Vous avez 1 ordonnance active :');
+  await expect(reponse).not.toContainText('(s)');
 });
 
 test('dr.chaabane : patients à risque (GraphQL)', async ({ page }) => {
@@ -117,9 +132,9 @@ async function lireWorkflow(request: APIRequestContext, id: string): Promise<{ i
 }
 
 /**
- * Workflow de démonstration WF-AAAA-900001 (chargé par l'orchestrateur sur base vide). Une exécution précédente du
- * test l'a déjà relancé (FACTUREE) : il est alors remis dans son état de démonstration (étapes de la relance
- * supprimées) directement en base, pour que le test reste rejouable sans arrêter aucun service.
+ * Workflow de démonstration WF-AAAA-900001 (chargé par l'orchestrateur sur base vide), en ECHEC. Les données de
+ * démonstration sont restaurées à la fin de chaque exécution (e2e/donnees-demo.ts) : il est donc de nouveau en ECHEC
+ * au début de la suivante, sans arrêter aucun service.
  */
 async function workflowDemoEnEchec(request: APIRequestContext): Promise<string> {
   const r = await request.get(`${ORCHESTRATEUR}/workflows`, {
@@ -128,22 +143,6 @@ async function workflowDemoEnEchec(request: APIRequestContext): Promise<string> 
   expect(r.status()).toBe(200);
   const demo = ((await r.json()) as { id: string; etat: string }[]).find((w) => /^WF-\d{4}-900001$/.test(w.id));
   expect(demo, "workflow de démonstration WF-AAAA-900001 (base de l'orchestrateur créée vide)").toBeDefined();
-  if (demo!.etat !== 'ECHEC') {
-    remettreEnEchec(demo!.id);
-    expect((await lireWorkflow(request, demo!.id)).etat).toBe('ECHEC');
-  }
+  expect(demo!.etat, 'données de démonstration modifiées hors des tests : docker compose down -v, puis up').toBe('ECHEC');
   return demo!.id;
-}
-
-function remettreEnEchec(id: string): void {
-  const sql = `
-    DELETE FROM etape_workflow WHERE workflow_id = '${id}' AND tentative > 1;
-    UPDATE workflow SET etat = 'ECHEC', etape_en_echec = 'INTERVENTION_DECLENCHEE', en_cours = false, tentative = 1,
-      type_intervention = 'RDV_URGENCE', reference_externe = NULL, description_intervention = NULL, intervention_id = NULL,
-      numero_feuille_soins = NULL, montant_total = NULL, part_cnam = NULL, part_patient = NULL,
-      statut_facturation = 'EN_ATTENTE', date_mise_a_jour = now()
-    WHERE id = '${id}';`;
-  execSync('docker compose exec -T postgres psql -U postgres -d orchestrateur -v ON_ERROR_STOP=1', {
-    cwd: RACINE, input: sql, stdio: ['pipe', 'ignore', 'inherit'],
-  });
 }

@@ -164,14 +164,20 @@ Une base PostgreSQL par service (database-per-service).
     Compose : conteneur `assistant` (256m, non root), la gateway l'attend (pas l'inverse). 10 conteneurs.
   - Angular : bouton « Assistant » de la barre du haut → `PanneauAssistant` (SSE fetch-event-source, cartes d'action,
     ligne « via GraphQL · dashboard-medical · 84 ms », badge du mode) ; couvert par `e2e/mise-en-page.e2e.ts`.
-  - Tests : 178 pytest (respx), Vitest, Playwright `e2e/assistant.e2e.ts` (mode règles).
+  - Tests : 198 pytest (respx), Vitest, Playwright `e2e/assistant.e2e.ts` (mode règles).
+  - Réponses : pluriels accordés (`formats.pluriel`, jamais « (s) », consigne aussi dans le prompt IA) ; la ligne
+    « via … » (événement `outil_appele`) est émise pour tout appel réel, résultat vide compris.
   - Contrat portail 1.1.0 : `GET /urgences/ambulances?patientId=&enCours=` (plus récentes d'abord, patient connecté →
     filtrée sur lui, autre patientId → 403). `suivi_ambulance` : mission en cours du patient par défaut, AMB-… facultatif ;
     écran « Suivi ambulance » : mission en cours affichée directement, champ AMB- facultatif.
   - Données de démonstration (base vide) : orchestrateur `WF-AAAA-900001` en ECHEC (PAT-0003, ELEVEE, FC 118,
     INTERVENTION_DECLENCHEE « portail-patient indisponible »), relançable jusqu'à FACTUREE ; alerte partagée
-    `ALR-AAAA-900005` dans le dashboard. Le Playwright admin l'utilise (aucun docker stop/start) ; s'il a déjà été
-    relancé, le test le remet en ECHEC en base (psql) pour rester rejouable.
+    `ALR-AAAA-900005` dans le dashboard. Le Playwright admin l'utilise (aucun docker stop/start).
+  - Playwright : `globalSetup` (`e2e/donnees-demo.ts`) photographie les bases portail, dashboard, cnam, orchestrateur
+    (pg_dump données + séquences, via `docker compose exec postgres`) et les restaure à la fin (TRUNCATE + rechargement,
+    une transaction par base) : la démo garde ses données d'origine. `E2E_REMISE_EN_ETAT=0` pour désactiver.
+  - README racine : scénario « résilience + assistant » (stop portail → alerte → ECHEC, fiche publiée → start →
+    l'assistant relance → FACTUREE).
 - [ ] Étape 8 : tests et documentation
 
 Ordre de réalisation : 7 → 5 → 6 → bonus (Keycloak) → 8.
