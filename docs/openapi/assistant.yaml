@@ -1,0 +1,584 @@
+openapi: 3.0.3
+info:
+  title: SahtiConnect – Assistant
+  version: 1.0.0
+  description: |
+    API REST du service `assistant-service` (port 8086, Python FastAPI), joint par la gateway sous `/api/assistant/**`.
+
+    L'assistant aide chaque rôle dans ses besoins métier en appelant les services existants **via l'API Gateway**,
+    avec le **jeton de l'utilisateur** (relais du jeton) : il n'a jamais plus de droits que lui.
+
+    | Rôle | Outils (protocole) |
+    |---|---|
+    | PATIENT | `mes_prochains_rdv`, `creneaux_disponibles`, `prendre_rdv`*, `annuler_rdv`*, `mes_ordonnances_actives`, `suivi_ambulance` (REST) |
+    | MEDECIN | `resume_patient`, `patients_a_risque`, `alertes_non_resolues`, `resoudre_alerte`* (GraphQL) |
+    | ADMIN | `workflows_en_echec`, `detail_workflow`, `relancer_workflow`* (REST orchestrateur) ; `verifier_droits_cnam`, `comparer_garanties`, `historique_cnam` (SOAP) |
+
+    \* Action : l'assistant la **propose** (événement `action_proposee`) ; elle n'est exécutée qu'après
+    `POST /actions/{actionId}/confirmer` par le même utilisateur, dans les 5 minutes, une seule fois.
+
+    Deux moteurs : **IA** (API Messages de Claude avec tool use, si `ANTHROPIC_API_KEY` est défini) ou **règles**
+    (reconnaissance d'intentions par mots-clés, hors ligne). Les mêmes outils et les mêmes confirmations dans les deux modes.
+    Si l'API de Claude échoue, le message est traité par le mode règles (événement `meta` avec `mode = REGLES`).
+
+    **Réponse en flux (SSE).** `POST /conversations/messages` répond en `text/event-stream`. Chaque événement a un nom
+    (`event:`) et une donnée JSON (`data:`) :
+
+    | Événement | Donnée | Quand |
+    |---|---|---|
+    | `meta` | `EvenementMeta` | Premier événement : conversation et mode utilisé |
+    | `texte` | `EvenementTexte` | Morceau de la réponse, à concaténer dans l'ordre |
+    | `outil_appele` | `EvenementOutilAppele` | Après chaque appel réel à un service via la gateway |
+    | `action_proposee` | `EvenementActionProposee` | Action à confirmer (rien n'est encore modifié) |
+    | `erreur` | `EvenementErreur` | Erreur pendant la réponse (le flux se termine ensuite par `fin`) |
+    | `fin` | `EvenementFin` | Dernier événement |
+
+    ```
+    event: meta
+    data: {"conversationId":"6f1c…","mode":"REGLES"}
+
+    event: outil_appele
+    data: {"outil":"mes_prochains_rdv","service":"portail-patient","protocole":"REST","duree_ms":84,"succes":true}
+
+    event: texte
+    data: {"texte":"Vous avez 1 rendez-vous à venir :\n"}
+
+    event: fin
+    data: {"conversationId":"6f1c…"}
+    ```
+
+    Sécurité : jeton OIDC de Keycloak obligatoire (`Authorization: Bearer …`), vérifié par l'assistant lui-même
+    (JWKS du realm, issuer public, audience `sahticonnect-gateway`), sauf `GET /health`.
+    Identifiant de corrélation : en-tête `X-Correlation-Id`, repris s'il est valide, sinon généré, renvoyé dans la réponse
+    et transmis à chaque appel à la gateway.
+
+    Codes d'erreur métier (champ `code` de l'objet `Erreur`, même schéma que le portail patient) :
+
+    | HTTP | Code | Cas |
+    |---|---|---|
+    | 400 | `REQUETE_INVALIDE` | Requête non conforme au contrat (détail champ par champ dans `details`) |
+    | 401 | `NON_AUTHENTIFIE` | Jeton absent, expiré, mal signé, mauvais issuer ou audience |
+    | 403 | `ACCES_REFUSE` | Aucun rôle SahtiConnect, jeton PATIENT sans `patient_id`, ou action d'un autre utilisateur |
+    | 404 | `CONVERSATION_INTROUVABLE` | `conversationId` inconnu, expiré (30 min) ou d'un autre utilisateur |
+    | 404 | `ACTION_INTROUVABLE` | `actionId` inconnu |
+    | 409 | `ACTION_DEJA_TRAITEE` | Action déjà confirmée ou annulée (usage unique) |
+    | 410 | `ACTION_EXPIREE` | Action proposée il y a plus de 5 minutes |
+    | 429 | `TROP_DE_REQUETES` | Limite de débit par utilisateur dépassée (en-tête `Retry-After`) |
+    | 500 | `ERREUR_INTERNE` | Erreur inattendue du service |
+servers:
+  - url: http://localhost:8086
+    description: Accès direct au service (développement)
+  - url: http://localhost:8080/api/assistant
+    description: Via l'API Gateway
+tags:
+  - name: Conversations
+    description: Messages et réponses en flux
+  - name: Actions
+    description: Confirmation ou annulation des actions proposées
+  - name: Suggestions
+    description: Questions suggérées selon le rôle
+  - name: Santé
+    description: État du service et mode actif
+
+security:
+  - jetonKeycloak: []
+
+paths:
+  /conversations/messages:
+    post:
+      tags: [Conversations]
+      operationId: envoyerMessage
+      summary: Envoyer un message à l'assistant (réponse en flux SSE)
+      description: |
+        Sans `conversationId`, une nouvelle conversation est créée (son identifiant est dans l'événement `meta`).
+        Une conversation appartient à l'utilisateur qui l'a créée et expire après 30 minutes d'inactivité.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageRequete'
+            example:
+              message: Quels sont mes prochains rendez-vous ?
+      responses:
+        '200':
+          description: Flux d'événements (voir la description de l'API)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          description: Conversation inconnue, expirée ou d'un autre utilisateur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+              example:
+                horodatage: '2026-12-09T10:15:00+01:00'
+                statut: 404
+                code: CONVERSATION_INTROUVABLE
+                message: Conversation inconnue ou expirée
+                chemin: /conversations/messages
+        '429':
+          $ref: '#/components/responses/TropDeRequetes'
+
+  /actions/{actionId}/confirmer:
+    parameters:
+      - $ref: '#/components/parameters/IdentifiantActionPath'
+    post:
+      tags: [Actions]
+      operationId: confirmerAction
+      summary: Confirmer et exécuter une action proposée
+      description: |
+        L'action est exécutée avec le jeton de la requête de confirmation (relais du jeton). Usage unique : l'action est
+        consommée même si le service appelé la refuse (`statut = ECHEC`, motif dans `erreur`).
+      responses:
+        '200':
+          description: Action exécutée (EXECUTEE) ou refusée par le service appelé (ECHEC)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultatAction'
+              example:
+                actionId: 0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11
+                outil: prendre_rdv
+                statut: EXECUTEE
+                message: Rendez-vous RDV-2026-000051 confirmé le 11/12/2026 à 09:00 avec Dr Mohamed Chaabane.
+                appel:
+                  outil: prendre_rdv
+                  service: portail-patient
+                  protocole: REST
+                  duree_ms: 63
+                  succes: true
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/ActionIntrouvable'
+        '409':
+          $ref: '#/components/responses/ActionDejaTraitee'
+        '410':
+          $ref: '#/components/responses/ActionExpiree'
+        '429':
+          $ref: '#/components/responses/TropDeRequetes'
+
+  /actions/{actionId}/annuler:
+    parameters:
+      - $ref: '#/components/parameters/IdentifiantActionPath'
+    post:
+      tags: [Actions]
+      operationId: annulerAction
+      summary: Annuler une action proposée (aucun service n'est appelé)
+      responses:
+        '200':
+          description: Action annulée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultatAction'
+              example:
+                actionId: 0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11
+                outil: prendre_rdv
+                statut: ANNULEE
+                message: Action annulée, rien n'a été modifié.
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/ActionIntrouvable'
+        '409':
+          $ref: '#/components/responses/ActionDejaTraitee'
+        '410':
+          $ref: '#/components/responses/ActionExpiree'
+        '429':
+          $ref: '#/components/responses/TropDeRequetes'
+
+  /suggestions:
+    get:
+      tags: [Suggestions]
+      operationId: listerSuggestions
+      summary: Questions suggérées selon le rôle de l'utilisateur
+      responses:
+        '200':
+          description: Suggestions du rôle principal et mode actif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suggestions'
+              example:
+                role: PATIENT
+                mode: REGLES
+                suggestions:
+                  - Quels sont mes prochains rendez-vous ?
+                  - Quels créneaux sont libres demain avec mon médecin ?
+                  - Quelles sont mes ordonnances actives ?
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+
+  /health:
+    get:
+      tags: [Santé]
+      operationId: sante
+      summary: État du service et mode actif (public, utilisé par le healthcheck Docker)
+      security: []
+      responses:
+        '200':
+          description: Service démarré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sante'
+              example:
+                statut: UP
+                mode: IA
+                iaConfiguree: true
+                modele: claude-haiku-5-5
+
+components:
+  securitySchemes:
+    jetonKeycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'accès du realm Keycloak sahticonnect (relayé tel quel par la gateway)
+
+  parameters:
+    IdentifiantActionPath:
+      name: actionId
+      in: path
+      required: true
+      description: Identifiant de l'action proposée (événement action_proposee)
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+      example: 0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11
+
+  schemas:
+    Mode:
+      type: string
+      description: IA = API Messages de Claude avec tool use ; REGLES = intentions par mots-clés (hors ligne)
+      enum: [IA, REGLES]
+    Protocole:
+      type: string
+      enum: [REST, GraphQL, SOAP]
+    StatutAction:
+      type: string
+      description: EXECUTEE = le service a accepté ; ECHEC = le service a refusé ou ne répond pas ; ANNULEE = par l'utilisateur
+      enum: [EXECUTEE, ECHEC, ANNULEE]
+
+    MessageRequete:
+      type: object
+      required: [message]
+      properties:
+        conversationId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Absent pour commencer une nouvelle conversation
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    EvenementMeta:
+      type: object
+      description: 'Événement « meta » : premier événement du flux'
+      required: [conversationId, mode]
+      properties:
+        conversationId:
+          type: string
+        mode:
+          $ref: '#/components/schemas/Mode'
+        raison:
+          type: string
+          description: Pourquoi le mode règles est utilisé alors que l'IA est configurée (API injoignable…)
+
+    EvenementTexte:
+      type: object
+      description: 'Événement « texte » : morceau de la réponse'
+      required: [texte]
+      properties:
+        texte:
+          type: string
+
+    EvenementOutilAppele:
+      type: object
+      description: 'Événement « outil_appele » : un appel réel à un service via la gateway'
+      required: [outil, service, protocole, duree_ms, succes]
+      properties:
+        outil:
+          type: string
+          example: resume_patient
+        service:
+          type: string
+          example: dashboard-medical
+        protocole:
+          $ref: '#/components/schemas/Protocole'
+        duree_ms:
+          type: integer
+          minimum: 0
+        succes:
+          type: boolean
+        code:
+          type: string
+          description: Code d'erreur du service quand succes = false (ex. SERVICE_INDISPONIBLE, ACCES_REFUSE)
+
+    EvenementActionProposee:
+      type: object
+      description: 'Événement « action_proposee » : action à confirmer, rien n''est encore modifié'
+      required: [actionId, outil, resume, details, expireLe]
+      properties:
+        actionId:
+          type: string
+        outil:
+          type: string
+          example: prendre_rdv
+        resume:
+          type: string
+          example: Prendre le rendez-vous du 11/12/2026 à 09:00 avec Dr Mohamed Chaabane
+        details:
+          type: object
+          description: Libellé → valeur, affichés sur la carte d'action
+          additionalProperties:
+            type: string
+        expireLe:
+          type: string
+          format: date-time
+
+    EvenementErreur:
+      type: object
+      description: 'Événement « erreur »'
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+    EvenementFin:
+      type: object
+      description: 'Événement « fin » : dernier événement du flux'
+      required: [conversationId]
+      properties:
+        conversationId:
+          type: string
+
+    AppelOutil:
+      type: object
+      required: [outil, service, protocole, duree_ms, succes]
+      properties:
+        outil:
+          type: string
+        service:
+          type: string
+        protocole:
+          $ref: '#/components/schemas/Protocole'
+        duree_ms:
+          type: integer
+          minimum: 0
+        succes:
+          type: boolean
+        code:
+          type: string
+
+    ErreurAction:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: CRENEAU_DEJA_RESERVE
+        message:
+          type: string
+
+    ResultatAction:
+      type: object
+      required: [actionId, outil, statut, message]
+      properties:
+        actionId:
+          type: string
+        outil:
+          type: string
+        statut:
+          $ref: '#/components/schemas/StatutAction'
+        message:
+          type: string
+        appel:
+          $ref: '#/components/schemas/AppelOutil'
+        erreur:
+          $ref: '#/components/schemas/ErreurAction'
+
+    Suggestions:
+      type: object
+      required: [role, mode, suggestions]
+      properties:
+        role:
+          type: string
+          enum: [PATIENT, MEDECIN, ADMIN]
+        mode:
+          $ref: '#/components/schemas/Mode'
+        suggestions:
+          type: array
+          items:
+            type: string
+
+    Sante:
+      type: object
+      required: [statut, mode, iaConfiguree]
+      properties:
+        statut:
+          type: string
+          enum: [UP]
+        mode:
+          $ref: '#/components/schemas/Mode'
+        iaConfiguree:
+          type: boolean
+          description: Vrai si ANTHROPIC_API_KEY est défini
+        modele:
+          type: string
+          description: Modèle Claude utilisé en mode IA
+        raison:
+          type: string
+          description: Pourquoi le mode règles est actif alors que l'IA est configurée
+
+    Erreur:
+      type: object
+      required: [horodatage, statut, code, message]
+      properties:
+        horodatage:
+          type: string
+          format: date-time
+        statut:
+          type: integer
+          description: Code HTTP
+        code:
+          type: string
+          description: Code d'erreur métier stable
+        message:
+          type: string
+        chemin:
+          type: string
+        details:
+          type: array
+          description: Erreurs de validation champ par champ (400)
+          items:
+            $ref: '#/components/schemas/DetailErreur'
+
+    DetailErreur:
+      type: object
+      required: [champ, message]
+      properties:
+        champ:
+          type: string
+        message:
+          type: string
+
+  responses:
+    RequeteInvalide:
+      description: Requête non conforme au contrat
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+          example:
+            horodatage: '2026-12-09T10:15:00+01:00'
+            statut: 400
+            code: REQUETE_INVALIDE
+            message: La requête contient des champs invalides
+            chemin: /conversations/messages
+            details:
+              - champ: message
+                message: doit contenir entre 1 et 2000 caractères
+    NonAuthentifie:
+      description: Jeton absent ou invalide
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          example: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+          example:
+            horodatage: '2026-12-09T10:15:00+01:00'
+            statut: 401
+            code: NON_AUTHENTIFIE
+            message: Jeton absent ou invalide
+            chemin: /conversations/messages
+    AccesRefuse:
+      description: Rôle insuffisant, jeton PATIENT sans patient_id, ou action d'un autre utilisateur
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+          example:
+            horodatage: '2026-12-09T10:15:00+01:00'
+            statut: 403
+            code: ACCES_REFUSE
+            message: Cette action a été proposée à un autre utilisateur
+            chemin: /actions/0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11/confirmer
+    ActionIntrouvable:
+      description: Action inconnue
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+          example:
+            horodatage: '2026-12-09T10:15:00+01:00'
+            statut: 404
+            code: ACTION_INTROUVABLE
+            message: Aucune action 0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11
+            chemin: /actions/0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11/confirmer
+    ActionDejaTraitee:
+      description: Action déjà confirmée ou annulée (usage unique)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+          example:
+            horodatage: '2026-12-09T10:15:00+01:00'
+            statut: 409
+            code: ACTION_DEJA_TRAITEE
+            message: L'action 0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11 a déjà été confirmée
+            chemin: /actions/0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11/confirmer
+    ActionExpiree:
+      description: Action proposée il y a plus de 5 minutes
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+          example:
+            horodatage: '2026-12-09T10:15:00+01:00'
+            statut: 410
+            code: ACTION_EXPIREE
+            message: L'action a expiré (5 minutes) ; redemandez-la à l'assistant
+            chemin: /actions/0b6f4c0e-5d0a-4a4e-9f3e-0c2b1e7d9a11/confirmer
+    TropDeRequetes:
+      description: Limite de débit par utilisateur dépassée
+      headers:
+        Retry-After:
+          description: Secondes à attendre
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erreur'
+          example:
+            horodatage: '2026-12-09T10:15:00+01:00'
+            statut: 429
+            code: TROP_DE_REQUETES
+            message: Trop de messages, réessayez dans 12 s
+            chemin: /conversations/messages
