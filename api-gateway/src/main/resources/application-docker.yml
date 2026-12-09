@@ -5,3 +5,4 @@ sahti:
     orchestrateur: ${ORCHESTRATEUR_URL:http://orchestrateur:8085}
     dashboard-medical: ${DASHBOARD_URL:http://dashboard-medical:8083}
     dossier-cnam: ${CNAM_URL:http://dossier-cnam:8081}
+    assistant: ${ASSISTANT_URL:http://assistant:8086}

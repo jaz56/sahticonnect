@@ -30,7 +30,9 @@ import static tn.sahticonnect.gateway.securite.Roles.PATIENT;
  * /api/cnam/ws/** (SOAP)                   ADMIN
  * POST /api/orchestrateur/workflows/declencher   MEDECIN, ADMIN
  * /api/orchestrateur/**                    ADMIN (dont le flux SSE)
- * public : /actuator/health, Swagger UI, contrats OpenAPI relus, fallbacks
+ * /api/assistant/**                        PATIENT, MEDECIN, ADMIN (l'assistant rappelle la gateway avec le même jeton :
+ *                                          la matrice ci-dessus s'applique aussi à ses outils)
+ * public : GET /api/assistant/health, /actuator/health, Swagger UI, contrats OpenAPI relus, fallbacks
  * </pre>
  */
 @Configuration
@@ -58,11 +60,13 @@ public class SecuriteConfig {
                         .pathMatchers("/api/portail/openapi/**", "/api/orchestrateur/openapi/**").permitAll()
                         .pathMatchers("/fallback/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/cnam/ws/**").permitAll()   // WSDL et XSD
+                        .pathMatchers(HttpMethod.GET, "/api/assistant/health").permitAll() // mode IA / règles
                         .pathMatchers("/api/portail/**").hasAnyRole(PATIENT, MEDECIN, ADMIN)
                         .pathMatchers("/api/graphql").hasAnyRole(MEDECIN, ADMIN)
                         .pathMatchers("/api/cnam/ws/**").hasRole(ADMIN)
                         .pathMatchers(HttpMethod.POST, "/api/orchestrateur/workflows/declencher").hasAnyRole(MEDECIN, ADMIN)
                         .pathMatchers("/api/orchestrateur/**").hasRole(ADMIN)
+                        .pathMatchers("/api/assistant/**").hasAnyRole(PATIENT, MEDECIN, ADMIN)
                         .pathMatchers("/actuator/**").hasRole(ADMIN)
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(serveur -> serveur

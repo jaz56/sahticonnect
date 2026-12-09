@@ -43,7 +43,7 @@ class SecuriteIntegrationTest {
 
     @DynamicPropertySource
     static void adresses(DynamicPropertyRegistry registre) {
-        for (String service : List.of("portail-patient", "orchestrateur", "dashboard-medical", "dossier-cnam")) {
+        for (String service : List.of("portail-patient", "orchestrateur", "dashboard-medical", "dossier-cnam", "assistant")) {
             registre.add("sahti.services." + service, services::baseUrl);
         }
         // clés à l'adresse « interne » (ici WireMock), issuer à l'adresse publique de Keycloak (jamais appelée)
@@ -104,6 +104,9 @@ class SecuriteIntegrationTest {
             "ANONYME, GET,  /api/orchestrateur/workflows,                  401",
             "ANONYME, GET,  /api/orchestrateur/workflows/flux,             401",
             "ANONYME, GET,  /actuator/gateway/routes,                      401",
+            "ANONYME, POST, /api/assistant/conversations/messages,         401",
+            "ANONYME, GET,  /api/assistant/suggestions,                    401",
+            "ANONYME, GET,  /api/assistant/health,                         200",
             // PATIENT : portail seulement
             "PATIENT, GET,  /api/portail/medecins,                         200",
             "PATIENT, POST, /api/graphql,                                  403",
@@ -112,6 +115,8 @@ class SecuriteIntegrationTest {
             "PATIENT, POST, /api/orchestrateur/workflows/declencher,       403",
             "PATIENT, GET,  /api/orchestrateur/workflows,                  403",
             "PATIENT, GET,  /actuator/gateway/routes,                      403",
+            "PATIENT, POST, /api/assistant/conversations/messages,         200",
+            "PATIENT, POST, /api/assistant/actions/x/confirmer,            200",
             // MEDECIN : portail, GraphQL, déclenchement d'alerte
             "MEDECIN, GET,  /api/portail/medecins,                         200",
             "MEDECIN, POST, /api/graphql,                                  200",
@@ -119,6 +124,7 @@ class SecuriteIntegrationTest {
             "MEDECIN, POST, /api/orchestrateur/workflows/declencher,       200",
             "MEDECIN, GET,  /api/orchestrateur/workflows,                  403",
             "MEDECIN, GET,  /api/orchestrateur/workflows/flux,             403",
+            "MEDECIN, POST, /api/assistant/conversations/messages,         200",
             // ADMIN : tout
             "ADMIN,   GET,  /api/portail/medecins,                         200",
             "ADMIN,   POST, /api/graphql,                                  200",
@@ -126,6 +132,7 @@ class SecuriteIntegrationTest {
             "ADMIN,   POST, /api/orchestrateur/workflows/declencher,       200",
             "ADMIN,   GET,  /api/orchestrateur/workflows,                  200",
             "ADMIN,   GET,  /actuator/gateway/routes,                      200",
+            "ADMIN,   GET,  /api/assistant/suggestions,                    200",
     })
     void matriceDesDroits(String qui, String methode, String chemin, int statut) {
         appeler(qui, methode, chemin).expectStatus().isEqualTo(statut);

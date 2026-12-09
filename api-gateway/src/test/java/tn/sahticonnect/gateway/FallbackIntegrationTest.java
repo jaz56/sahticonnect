@@ -26,7 +26,7 @@ class FallbackIntegrationTest {
         try (ServerSocket s = new ServerSocket(0)) {
             portFerme = s.getLocalPort();   // libéré aussitôt : personne n'écoute plus sur ce port
         }
-        for (String service : List.of("portail-patient", "orchestrateur", "dashboard-medical", "dossier-cnam")) {
+        for (String service : List.of("portail-patient", "orchestrateur", "dashboard-medical", "dossier-cnam", "assistant")) {
             registre.add("sahti.services." + service, () -> "http://localhost:" + portFerme);
         }
     }

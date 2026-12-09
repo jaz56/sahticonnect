@@ -1,6 +1,6 @@
-# SahtiConnect : client web, API Gateway, Keycloak, 5 services + PostgreSQL (une base par service dans un seul conteneur).
+# SahtiConnect : client web, API Gateway, Keycloak, 5 services, l'assistant + PostgreSQL (une base par service dans un seul conteneur).
 # Client web : http://localhost:4200 ; point d'entrée des API : http://localhost:8080 (api-gateway). En production, SEUL ce port serait publié : les ports des
-# services (8081…8085, 9090) ne le sont ici que pour le développement et les tests en accès direct.
+# services (8081…8086, 9090) ne le sont ici que pour le développement et les tests en accès direct.
 #
 #   Copy-Item .env.example .env        # une fois : mots de passe des bases
 #   docker compose up --build -d       # construit et démarre tout
@@ -206,6 +206,34 @@ services:
       start_period: 90s
 
   # ---------- api-gateway : point d'entrée unique (REST, GraphQL HTTP + WebSocket, SOAP, SSE) ----------
+  # ---------- assistant (bonus 4) : FastAPI, appelle les services À TRAVERS la gateway avec le jeton de l'utilisateur ----------
+  # Pas de depends_on vers la gateway (elle dépend de l'assistant) : l'assistant ne l'appelle qu'à la demande.
+  assistant:
+    build:
+      context: .                          # racine : le Dockerfile lit aussi le contrat (étape de tests)
+      dockerfile: assistant-service/Dockerfile
+    image: sahticonnect/assistant-service
+    restart: on-failure
+    mem_limit: 256m
+    ports:
+      - "${ASSISTANT_PORT:-8086}:8086"
+    environment:
+      TZ: Africa/Tunis
+      GATEWAY_URL: http://api-gateway:8080
+      # même règle que la gateway : issuer PUBLIC exigé, clés lues à l'adresse INTERNE de Keycloak
+      KEYCLOAK_ISSUER: http://localhost:${KEYCLOAK_PORT:-8180}/realms/sahticonnect
+      KEYCLOAK_JWKS: http://keycloak:8080/realms/sahticonnect/protocol/openid-connect/certs
+      # vide → mode règles (hors ligne) ; la clé reste dans .env, jamais dans Git ni dans les journaux
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8086/health', timeout=2).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+
   api-gateway:
     <<: *service-java
     build: ./api-gateway
@@ -218,6 +246,7 @@ services:
       ORCHESTRATEUR_URL: http://orchestrateur:8085
       DASHBOARD_URL: http://dashboard-medical:8083
       CNAM_URL: http://dossier-cnam:8081
+      ASSISTANT_URL: http://assistant:8086
       # sécurité : issuer PUBLIC validé dans les jetons, clés lues à l'adresse INTERNE de Keycloak
       SAHTI_SECURITE_ACTIVE: "true"
       KEYCLOAK_ISSUER: http://localhost:${KEYCLOAK_PORT:-8180}/realms/sahticonnect
@@ -234,6 +263,8 @@ services:
       orchestrateur:
         condition: service_healthy
       keycloak:
+        condition: service_healthy
+      assistant:
         condition: service_healthy
     healthcheck:
       <<: *healthcheck

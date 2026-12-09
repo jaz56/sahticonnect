@@ -112,6 +112,35 @@ spring:
                   args:
                     name: dossier-cnam
                     fallbackUri: forward:/fallback/soap/dossier-cnam
+
+            # Assistant (bonus 4) : la réponse à un message est un flux SSE (texte au fil de l'eau) → sans timeout.
+            # Le jeton (Authorization) et X-Correlation-Id sont relayés : l'assistant rappelle la gateway avec le MÊME jeton.
+            - id: assistant-messages
+              uri: ${sahti.services.assistant}
+              order: -1
+              predicates:
+                - Path=/api/assistant/conversations/messages
+              metadata:
+                response-timeout: -1
+              filters:
+                - StripPrefix=2
+                - name: CircuitBreaker
+                  args:
+                    name: assistant-messages
+                    fallbackUri: forward:/fallback/assistant
+            # confirmation d'une action : l'assistant appelle lui-même un service via la gateway (jusqu'à 10 s)
+            - id: assistant
+              uri: ${sahti.services.assistant}
+              predicates:
+                - Path=/api/assistant/**
+              metadata:
+                response-timeout: 15000
+              filters:
+                - StripPrefix=2
+                - name: CircuitBreaker
+                  args:
+                    name: assistant
+                    fallbackUri: forward:/fallback/assistant
     # Les délais sont gérés par le client HTTP (response-timeout ci-dessus, désactivable par route) :
     # le TimeLimiter de Resilience4j couperait aussi les flux SSE et les WebSocket
     circuitbreaker:
@@ -142,6 +171,7 @@ sahti:
     orchestrateur: http://localhost:8085
     dashboard-medical: http://localhost:8083
     dossier-cnam: http://localhost:8081
+    assistant: http://localhost:8086
 
 # Circuit breaker par route : 50 % d'échecs sur 10 appels (5 minimum) → ouvert 30 s
 resilience4j:

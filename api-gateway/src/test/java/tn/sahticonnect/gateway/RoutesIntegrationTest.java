@@ -44,7 +44,7 @@ class RoutesIntegrationTest {
 
     @DynamicPropertySource
     static void adresses(DynamicPropertyRegistry registre) {
-        for (String service : List.of("portail-patient", "orchestrateur", "dashboard-medical", "dossier-cnam")) {
+        for (String service : List.of("portail-patient", "orchestrateur", "dashboard-medical", "dossier-cnam", "assistant")) {
             registre.add("sahti.services." + service, services::baseUrl);
         }
     }
@@ -255,6 +255,48 @@ class RoutesIntegrationTest {
         assertThat(recus.get(1).getT1()).as("silence entre les deux événements (ms)").isGreaterThan(5_000);
     }
 
+    @Test
+    void assistant_fluxSseDUnMessage_sansTimeout_jetonEtCorrelationRelayes() {
+        // réponse de l'assistant : un flux SSE (POST), avec un silence de 6 s (un appel d'outil lent par exemple)
+        String evenement1 = "event:meta\ndata:{\"conversationId\":\"c1\",\"mode\":\"REGLES\"}\n\n";
+        String evenement2 = "event:fin\ndata:{\"conversationId\":\"c1\"}                 \n\n";
+        assertThat(evenement1).hasSameSizeAs(evenement2);
+        services.stubFor(post("/conversations/messages").willReturn(aResponse()
+                .withHeader("Content-Type", "text/event-stream")
+                .withBody(evenement1 + evenement2)
+                .withChunkedDribbleDelay(2, 12_000)));
+
+        Flux<ServerSentEvent<String>> flux = client.post().uri("/api/assistant/conversations/messages")
+                .header("Authorization", "Bearer jeton-de-l-utilisateur")
+                .header("X-Correlation-Id", "assistant-1")
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"message\":\"Bonjour\"}")
+                .accept(MediaType.TEXT_EVENT_STREAM).exchange()
+                .expectStatus().isOk()
+                .returnResult(new ParameterizedTypeReference<ServerSentEvent<String>>() { }).getResponseBody()
+                .filter(evenement -> evenement.data() != null);
+        List<Tuple2<Long, ServerSentEvent<String>>> recus = flux.elapsed().collectList().block(Duration.ofSeconds(30));
+
+        assertThat(recus).extracting(r -> r.getT2().event()).containsExactly("meta", "fin");
+        assertThat(recus.get(1).getT1()).as("silence entre les deux événements (ms)").isGreaterThan(5_000);
+        // le jeton est relayé tel quel : l'assistant rappellera la gateway avec lui
+        services.verify(postRequestedFor(urlEqualTo("/conversations/messages"))
+                .withHeader("Authorization", equalTo("Bearer jeton-de-l-utilisateur"))
+                .withHeader("X-Correlation-Id", equalTo("assistant-1")));
+    }
+
+    @Test
+    void assistant_autresRoutes_prefixeRetire() {
+        services.stubFor(get("/suggestions").willReturn(okJson("{\"role\":\"PATIENT\",\"mode\":\"REGLES\",\"suggestions\":[]}")));
+        services.stubFor(post("/actions/a1/confirmer").willReturn(okJson("{\"statut\":\"EXECUTEE\"}")));
+
+        client.get().uri("/api/assistant/suggestions").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.mode").isEqualTo("REGLES");
+        client.post().uri("/api/assistant/actions/a1/confirmer").exchange().expectStatus().isOk();
+
+        services.verify(getRequestedFor(urlEqualTo("/suggestions")));
+        services.verify(postRequestedFor(urlEqualTo("/actions/a1/confirmer")));
+    }
+
     // ===================== Swagger UI regroupé =====================
 
     @Test
@@ -298,6 +340,6 @@ class RoutesIntegrationTest {
         client.get().uri("/actuator/gateway/routes").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$[*].route_id").value(ids -> assertThat((List<String>) ids).contains(
                         "portail-patient", "orchestrateur", "orchestrateur-flux", "dashboard-medical", "dossier-cnam",
-                        "portail-patient-openapi", "orchestrateur-openapi"));
+                        "portail-patient-openapi", "orchestrateur-openapi", "assistant", "assistant-messages"));
     }
 }
